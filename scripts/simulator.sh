@@ -1,0 +1,30 @@
+#!/bin/bash
+# Runs the Debug build in an iPhone simulator and takes one screenshot per page.
+set -uo pipefail
+APP=build/dd/Build/Products/Debug-iphonesimulator/Clock.app
+ID=com.neoss75.clock
+mkdir -p shots
+# macOS has no "timeout": a stuck simulator must not hang the job
+t() { local s="$1"; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
+DEV=""
+for RUNTIME in $(xcrun simctl list runtimes | grep -E '^iOS 2[6-9]' | sort -rV | awk '{print $NF}'); do
+  for TYPE in $(xcrun simctl list devicetypes | grep -E 'iPhone 1[6-9] Pro Max' | sort -rV | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9-]+'); do
+    if DEV=$(xcrun simctl create clock "$TYPE" "$RUNTIME" 2>/dev/null); then break 2; fi
+    DEV=""
+  done
+done
+[ -n "$DEV" ] || { echo "::error::no iPhone simulator can be made here"; exit 1; }
+xcrun simctl boot "$DEV"
+t 420 xcrun simctl bootstatus "$DEV" -b | tail -n 2
+t 120 xcrun simctl install "$DEV" "$APP" || exit 1
+bad=0
+shot() {
+  local name="$1"; shift
+  t 60 xcrun simctl launch --terminate-running-process "$DEV" $ID "$@" -AppleLanguages "(ru)" -AppleLocale ru_RU || bad=1
+  sleep 6
+  xcrun simctl spawn "$DEV" launchctl list | grep -q "$ID" || { echo "::error::$name: the app has closed"; bad=1; }
+  t 60 xcrun simctl io "$DEV" screenshot "shots/$name.png" || bad=1
+}
+shot home
+for p in 0 1 2 3 4; do shot "gallery-$p" -gallery -page "$p"; done
+exit $bad

@@ -1,0 +1,110 @@
+import SwiftUI
+import WidgetKit
+
+struct HomeView: View {
+    @StateObject private var app = AppModel()
+    @Environment(\.scenePhase) private var phase
+    @State private var query = ""
+    @State private var found: [Place] = []
+    @State private var searched = false
+
+    private static let week: [(Int, String)] = [(2, "Пн"), (3, "Вт"), (4, "Ср"), (5, "Чт"), (6, "Пт"), (7, "Сб"), (1, "Вс")]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TimelineView(.everyMinute) { t in
+                        let m = ClockModel(date: t.date, weather: app.weather, battery: app.battery, alarm: app.settings.alarm.next(after: t.date), hasPlace: app.settings.place != nil)
+                        ClockWidgetView(m: m, family: .systemMedium)
+                            .frame(height: 158)
+                            .background(Ground(m: m))
+                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
+                place
+                alarm
+                Section("Как поставить виджет") {
+                    Text("Удерживайте пустое место на экране «Домой», затем «Изменить» → «Добавить виджет» → «Часы».")
+                    Text("Шрифт часов: удерживайте виджет, затем «Изменить виджет». Там же можно убрать заряд и будильник.")
+                }
+                Section {
+                    Link("Погода: Open-Meteo", destination: URL(string: "https://open-meteo.com/")!)
+                } footer: {
+                    Text("В Open-Meteo уходят только координаты места, округлённые примерно до 1 км, и название города, который вы ищете.")
+                }
+            }
+            .navigationTitle("Часы")
+        }
+        .task(id: phase) { if phase == .active { await app.refresh() } }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification).receive(on: DispatchQueue.main)) { _ in
+            Task { await app.refresh() }
+        }
+        .alert("Не получилось", isPresented: Binding(get: { app.problem != nil }, set: { if !$0 { app.problem = nil } })) {
+            Button("Понятно") {}
+        } message: { Text(app.problem ?? "") }
+    }
+
+    private var place: some View {
+        Section("Город для погоды") {
+            LabeledContent("Сейчас", value: app.settings.place?.name ?? "не выбран")
+            Button { Task { await app.locate() } } label: { Label(app.locating ? "Определяю…" : "Определить моё место", systemImage: "location.fill") }
+                .disabled(app.locating)
+            TextField("Найти город", text: $query)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .onSubmit { Task { await search() } }
+            if searched, found.isEmpty { Text("Ничего не нашлось").foregroundStyle(.secondary) }
+            ForEach(Array(found.enumerated()), id: \.offset) { _, p in
+                Button(p.name) {
+                    found = []
+                    query = ""
+                    searched = false
+                    Task { await app.choose(p) }
+                }
+            }
+        }
+    }
+
+    private var alarm: some View {
+        Section {
+            Toggle("Будильник", isOn: Binding(get: { app.settings.alarm.on }, set: { app.settings.alarm.on = $0; app.alarmChanged() }))
+            DatePicker("Время", selection: Binding(
+                get: { Calendar.current.date(bySettingHour: app.settings.alarm.hour, minute: app.settings.alarm.minute, second: 0, of: .now) ?? .now },
+                set: {
+                    let c = Calendar.current.dateComponents([.hour, .minute], from: $0)
+                    app.settings.alarm.hour = c.hour ?? 7
+                    app.settings.alarm.minute = c.minute ?? 0
+                    app.alarmChanged()
+                }), displayedComponents: .hourAndMinute)
+            HStack(spacing: 6) {
+                ForEach(Self.week, id: \.0) { day, name in
+                    let on = app.settings.alarm.days.contains(day)
+                    Button(name) {
+                        if on { app.settings.alarm.days.remove(day) } else { app.settings.alarm.days.insert(day) }
+                        app.alarmChanged()
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .frame(maxWidth: .infinity, minHeight: 36)
+                    .foregroundStyle(on ? Color.black : .primary)
+                    .background(Capsule().fill(on ? Color.sun : Color.gray.opacity(0.25)))
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+        } footer: {
+            Text(app.settings.alarm.days.isEmpty ? "Прозвенит один раз. Чтобы повторять, выберите дни." : "Повторяется по выбранным дням.")
+        }
+    }
+
+    private func search() async {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        guard text.count > 1 else { return }
+        do {
+            found = try await WeatherService.cities(named: text)
+            searched = true
+        } catch { app.problem = "Поиск не сработал. Проверьте интернет." }
+    }
+}

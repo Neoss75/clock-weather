@@ -1,0 +1,39 @@
+# XcodeGen description of the project. The .xcodeproj is generated on the build machine and never committed.
+name: Clock
+options:
+  bundleIdPrefix: com.neoss75
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: ru
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: NO
+    ENABLE_PREVIEWS: NO
+targets:
+  Clock:
+    type: application
+    platform: iOS
+    sources: [App, Shared, Assets.xcassets]
+    dependencies:
+      - target: ClockWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.neoss75.clock
+        INFOPLIST_FILE: Config/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Clock.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    scheme: {}
+  ClockWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.neoss75.clock.widget
+        INFOPLIST_FILE: Config/Widget-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Clock.entitlements

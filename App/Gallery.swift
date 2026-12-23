@@ -1,0 +1,41 @@
+#if DEBUG
+import SwiftUI
+import WidgetKit
+
+/// Every kind of weather and every typeface with made-up numbers, for the screenshots of the check.
+struct Gallery: View {
+    private let page = UserDefaults.standard.integer(forKey: "page")
+
+    private func model(_ sky: Sky, day: Bool, face: Face = .thin, charging: Bool = false, level: Double = 0.51) -> ClockModel {
+        let start = Calendar.current.dateInterval(of: .hour, for: .now)!.start, midnight = Calendar.current.startOfDay(for: .now)
+        let place = Place(name: "Пример, Страна", latitude: 0, longitude: 0)
+        let w = Weather(place: place, loaded: .now, zone: TimeZone.current.identifier,
+                        hours: (0..<12).map { .init(date: start.addingTimeInterval(Double($0) * 3600), temp: Double($0) - 4, sky: sky, day: day) },
+                        days: (0..<5).map { .init(date: midnight.addingTimeInterval(Double($0) * 86400), low: Double($0) - 12, high: Double($0) + 1, sky: Sky.allCases[$0]) })
+        let date = Calendar.current.dateInterval(of: .minute, for: .now)!.start
+        return ClockModel(date: date, weather: w, battery: Battery(level: level, charging: charging), alarm: Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: .now), hasPlace: true, face: face)
+    }
+
+    private func card(_ m: ClockModel, _ f: WidgetFamily) -> some View {
+        ClockWidgetView(m: m, family: f)
+            .frame(width: f == .systemSmall ? 170 : 364, height: f == .systemLarge ? 382 : 170)
+            .background(Ground(m: m))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            switch page {
+            case 0: ForEach([Sky.clear, .partly, .cloud, .fog], id: \.self) { card(model($0, day: true), .systemMedium) }
+            case 1: ForEach([Sky.rain, .snow, .storm, .clear], id: \.self) { card(model($0, day: false, charging: $0 == .snow, level: $0 == .storm ? 0.12 : 0.51), .systemMedium) }
+            case 2: ForEach([Face.bold, .narrow, .regular, .rounded], id: \.self) { card(model(.partly, day: false, face: $0), .systemMedium) }
+            case 3: ForEach([Face.serif, .mono], id: \.self) { card(model(.drizzle, day: true, face: $0), .systemMedium) }
+                HStack(spacing: 8) { card(model(.snow, day: true), .systemSmall); card(model(.clear, day: true, face: .narrow), .systemSmall) }
+            default: card(model(.rain, day: true), .systemLarge)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.black)
+    }
+}
+#endif
