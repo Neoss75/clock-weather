@@ -22,7 +22,9 @@ shot() {
   local name="$1"; shift
   t 60 xcrun simctl launch --terminate-running-process "$DEV" $ID "$@" -AppleLanguages "(ru)" -AppleLocale ru_RU || bad=1
   sleep 6
-  xcrun simctl spawn "$DEV" launchctl list | grep -q "$ID" || { echo "::error::$name: the app has closed"; bad=1; }
+  # not "| grep -q": it closes the pipe early, and with pipefail a running app then counts as closed
+  local running; running=$(xcrun simctl spawn "$DEV" launchctl list)
+  [[ "$running" == *"$ID"* ]] || { echo "::error::$name: the app has closed"; bad=1; }
   t 60 xcrun simctl io "$DEV" screenshot "shots/$name.png" || bad=1
 }
 shot home
