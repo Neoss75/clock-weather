@@ -20,7 +20,13 @@ t 120 xcrun simctl install "$DEV" "$APP" || exit 1
 bad=0
 shot() {
   local name="$1"; shift
-  t 60 xcrun simctl launch --terminate-running-process "$DEV" $ID "$@" -AppleLanguages "(ru)" -AppleLocale ru_RU || bad=1
+  # a simulator that has just started can be too slow for the first launch: try 3 times
+  local ok=1 i
+  for i in 1 2 3; do
+    t 60 xcrun simctl launch --terminate-running-process "$DEV" $ID "$@" -AppleLanguages "(ru)" -AppleLocale ru_RU && { ok=0; break; }
+    echo "$name: launch $i was too slow or failed"
+  done
+  [ $ok = 0 ] || { echo "::error::$name: the app does not start"; bad=1; }
   sleep 6
   # not "| grep -q": it closes the pipe early, and with pipefail a running app then counts as closed
   local running; running=$(xcrun simctl spawn "$DEV" launchctl list)

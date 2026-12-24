@@ -180,18 +180,20 @@ struct Scenery: View {
         let n = family == .systemLarge ? 7 : 4
         return ForEach(0..<n, id: \.self) { i in
             let to: CGFloat = i.isMultiple(of: 2) ? side : -side
-            Capsule()
-                .fill(LinearGradient(colors: [.white.opacity(0), .white.opacity(0.13), .white.opacity(0)], startPoint: .leading, endPoint: .trailing))
-                .frame(width: s.width * 1.1, height: s.height / CGFloat(n) * 0.55)
+            // an oval that fades to nothing on all sides: a bank of fog has no edge
+            EllipticalGradient(colors: [.white.opacity(0.2), .white.opacity(0.09), .white.opacity(0)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
+                .frame(width: s.width * 1.1, height: s.height / CGFloat(n) * 1.15)
                 .position(x: s.width * (i.isMultiple(of: 2) ? 0.36 : 0.64) + to * 22, y: s.height * (CGFloat(i) + 0.5) / CGFloat(n))
         }
     }
 
     private func lightning(_ s: CGSize) -> some View {
-        let h = min(s.height, 170) * 0.86, places: [CGFloat] = [0.3, 0.55, 0.14, 0.42]
+        let h = min(s.height, 170) * 0.86, small = family == .systemSmall
+        // in the small widget the words are at the top left: the flash keeps to the right of them
+        let places: [CGFloat] = small ? [0.62, 0.7] : [0.3, 0.55, 0.14, 0.42]
         return Lightning()
-            .stroke(Color.sun.opacity(0.5), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-            .frame(width: h * 0.5, height: h)
+            .stroke(Color.sun.opacity(0.42), style: StrokeStyle(lineWidth: small ? 2 : 2.5, lineCap: .round, lineJoin: .round))
+            .frame(width: h * (small ? 0.3 : 0.5), height: h)
             .position(x: s.width * places[abs(step) % places.count], y: h / 2)
             .id(step)
             .transition(.opacity)
