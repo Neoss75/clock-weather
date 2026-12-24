@@ -170,7 +170,7 @@ struct ClockWidgetView: View {
                 Text(w.place.name).font(.system(size: 13)).foregroundStyle(soft).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Spacer()
-                Text(m.hasPlace ? "Погода появится, когда будет интернет" : "Откройте «Часы» и выберите город").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
+                Text(m.hasPlace ? "Погода появится, когда будет интернет" : "Откройте «Часы-погода» и выберите город").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
                 Spacer()
             }
         }

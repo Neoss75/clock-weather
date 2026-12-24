@@ -27,7 +27,7 @@ struct HomeView: View {
                 place
                 alarm
                 Section("Как поставить виджет") {
-                    Text("Удерживайте пустое место на экране «Домой», затем «Изменить» → «Добавить виджет» → «Часы».")
+                    Text("Удерживайте пустое место на экране «Домой», затем «Изменить» → «Добавить виджет» → «Часы-погода».")
                     Text("Шрифт часов: удерживайте виджет, затем «Изменить виджет». Там же можно убрать заряд и будильник.")
                 }
                 Section {
@@ -36,7 +36,7 @@ struct HomeView: View {
                     Text("В Open-Meteo уходят только координаты места, округлённые примерно до 1 км, и название города, который вы ищете.")
                 }
             }
-            .navigationTitle("Часы")
+            .navigationTitle("Часы-погода")
         }
         .task(id: phase) { if phase == .active { await app.refresh() } }
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification).receive(on: DispatchQueue.main)) { _ in

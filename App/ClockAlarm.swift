@@ -14,7 +14,7 @@ enum ClockAlarm {
         guard a.on else { return nil }
         if AlarmManager.shared.authorizationState == .notDetermined { _ = try? await AlarmManager.shared.requestAuthorization() }
         guard AlarmManager.shared.authorizationState == .authorized else {
-            return "Разрешите будильники: Настройки iPhone → Приложения → Часы."
+            return "Разрешите будильники: Настройки iPhone → Приложения → Часы-погода."
         }
         let alert = AlarmPresentation.Alert(
             title: "Будильник",
