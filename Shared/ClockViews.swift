@@ -89,6 +89,7 @@ struct ClockWidgetView: View {
 
     var body: some View {
         ZStack {
+            if m.hour != nil { Scenery(sky: m.sky, day: m.isDay, step: m.step, family: family) }
             if m.hour != nil, m.sky.falls {
                 Falling(sky: m.sky, step: m.step, count: family == .systemLarge ? 48 : family == .systemMedium ? 24 : 12, color: .white.opacity(0.13), width: m.sky == .snow ? 5 : 2)
             }

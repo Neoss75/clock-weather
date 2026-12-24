@@ -36,6 +36,10 @@ struct Gallery: View {
                 card(model(.cloud, day: false, face: .serif, first: -14), .systemMedium, CGSize(width: 345, height: 161))
                 card(model(.partly, day: true, face: .rounded, first: -14), .systemMedium, CGSize(width: 329, height: 155))
                 card(model(.snow, day: true, face: .thin, first: 28), .systemMedium, CGSize(width: 329, height: 155))
+            case 6:
+                card(model(.clear, day: false), .systemLarge)
+                HStack(spacing: 8) { card(model(.clear, day: false, face: .rounded), .systemSmall); card(model(.storm, day: false), .systemSmall) }
+                card(model(.clear, day: true, face: .rounded, first: 24), .systemMedium)
             default: card(model(.rain, day: true), .systemLarge)
             }
         }
