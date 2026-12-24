@@ -26,9 +26,9 @@ struct BigTime: View {
     }
 }
 
+/// No number: since iOS 17 an app gets the level in steps of 5 %, so it would differ from the status bar.
 struct BatteryBar: View {
     let battery: Battery
-    var showsNumber = true
 
     private var color: Color { battery.charging ? .green : battery.level <= 0.2 ? Color(hex: 0xFF6B5E) : .white }
 
@@ -42,12 +42,9 @@ struct BatteryBar: View {
                 }
             }
             .frame(height: 6)
-            if showsNumber {
-                Text("\(Int((battery.level * 100).rounded())) %").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).fixedSize()
-            }
         }
         .accessibilityElement()
-        .accessibilityLabel("Заряд \(Int((battery.level * 100).rounded())) процентов" + (battery.charging ? ", заряжается" : ""))
+        .accessibilityLabel("Заряд примерно \(Int((battery.level * 100).rounded())) процентов" + (battery.charging ? ", заряжается" : ""))
     }
 }
 
