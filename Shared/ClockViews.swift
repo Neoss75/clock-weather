@@ -126,16 +126,21 @@ struct ClockWidgetView: View {
                 BigTime(m: m)
                 StatusLine(m: m)
             }
-            VStack(spacing: 3) {
-                WeatherFigure(sky: m.sky, day: m.isDay, step: m.step, height: 46)
+            // the figure, the temperature and the words with equal gaps between them
+            VStack(spacing: 0) {
+                WeatherFigure(sky: m.sky, day: m.isDay, step: m.step, height: 44)
                 Spacer(minLength: 0)
-                Text(temp).font(.system(size: 20, weight: .bold)).foregroundStyle(.white).contentTransition(.numericText())
-                Text(word).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                Text(ClockModel.say(m.date, "EE, d MMM").replacingOccurrences(of: ".", with: "")).font(.system(size: 13)).foregroundStyle(soft)
+                Text(temp).font(.system(size: 32, weight: .semibold)).foregroundStyle(.white).contentTransition(.numericText())
+                    .frame(height: 32)
+                Spacer(minLength: 0)
+                VStack(spacing: 1) {
+                    Text(word).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                    Text(ClockModel.say(m.date, "EE, d MMM").replacingOccurrences(of: ".", with: "")).font(.system(size: 13)).foregroundStyle(soft)
+                }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .frame(width: 74)
+            .frame(width: 78)
         }
     }
 

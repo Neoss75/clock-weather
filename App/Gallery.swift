@@ -6,19 +6,19 @@ import WidgetKit
 struct Gallery: View {
     private let page = UserDefaults.standard.integer(forKey: "page")
 
-    private func model(_ sky: Sky, day: Bool, face: Face = .thin, charging: Bool = false, level: Double = 0.51) -> ClockModel {
+    private func model(_ sky: Sky, day: Bool, face: Face = .thin, charging: Bool = false, level: Double = 0.51, first: Double = -4) -> ClockModel {
         let start = Calendar.current.dateInterval(of: .hour, for: .now)!.start, midnight = Calendar.current.startOfDay(for: .now)
         let place = Place(name: "Пример, Страна", latitude: 0, longitude: 0)
         let w = Weather(place: place, loaded: .now, zone: TimeZone.current.identifier,
-                        hours: (0..<12).map { .init(date: start.addingTimeInterval(Double($0) * 3600), temp: Double($0) - 4, sky: sky, day: day) },
+                        hours: (0..<12).map { .init(date: start.addingTimeInterval(Double($0) * 3600), temp: Double($0) + first, sky: sky, day: day) },
                         days: (0..<5).map { .init(date: midnight.addingTimeInterval(Double($0) * 86400), low: Double($0) - 12, high: Double($0) + 1, sky: Sky.allCases[$0]) })
         let date = Calendar.current.dateInterval(of: .minute, for: .now)!.start
         return ClockModel(date: date, weather: w, battery: Battery(level: level, charging: charging), alarm: Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: .now), hasPlace: true, face: face)
     }
 
-    private func card(_ m: ClockModel, _ f: WidgetFamily) -> some View {
+    private func card(_ m: ClockModel, _ f: WidgetFamily, _ size: CGSize? = nil) -> some View {
         ClockWidgetView(m: m, family: f)
-            .frame(width: f == .systemSmall ? 170 : 364, height: f == .systemLarge ? 382 : 170)
+            .frame(width: size?.width ?? (f == .systemSmall ? 170 : 364), height: size?.height ?? (f == .systemLarge ? 382 : 170))
             .background(Ground(m: m))
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
@@ -31,6 +31,11 @@ struct Gallery: View {
             case 2: ForEach([Face.bold, .narrow, .regular, .rounded], id: \.self) { card(model(.partly, day: false, face: $0), .systemMedium) }
             case 3: ForEach([Face.serif, .mono], id: \.self) { card(model(.drizzle, day: true, face: $0), .systemMedium) }
                 HStack(spacing: 8) { card(model(.snow, day: true), .systemSmall); card(model(.clear, day: true, face: .narrow), .systemSmall) }
+            case 5: // the widget of smaller iPhones, with the widest temperature
+                card(model(.cloud, day: false, face: .rounded, first: 1), .systemMedium, CGSize(width: 345, height: 161))
+                card(model(.cloud, day: false, face: .serif, first: -14), .systemMedium, CGSize(width: 345, height: 161))
+                card(model(.partly, day: true, face: .rounded, first: -14), .systemMedium, CGSize(width: 329, height: 155))
+                card(model(.snow, day: true, face: .thin, first: 28), .systemMedium, CGSize(width: 329, height: 155))
             default: card(model(.rain, day: true), .systemLarge)
             }
         }

@@ -26,5 +26,5 @@ shot() {
   t 60 xcrun simctl io "$DEV" screenshot "shots/$name.png" || bad=1
 }
 shot home
-for p in 0 1 2 3 4; do shot "gallery-$p" -gallery -page "$p"; done
+for p in 0 1 2 3 4 5; do shot "gallery-$p" -gallery -page "$p"; done
 exit $bad
