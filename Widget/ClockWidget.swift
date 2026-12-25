@@ -54,6 +54,29 @@ enum ClearChoice: String, AppEnum {
     }
 }
 
+enum EdgeChoice: String, AppEnum {
+    case none, dark, light, same
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Обводка часов"
+    static let caseDisplayRepresentations: [EdgeChoice: DisplayRepresentation] = [
+        .none: "Нет",
+        .dark: "Тёмная",
+        .light: "Белая",
+        .same: "В цвет часов",
+    ]
+}
+
+enum ShadeChoice: String, AppEnum {
+    case none, soft, strong
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Тень часов"
+    static let caseDisplayRepresentations: [ShadeChoice: DisplayRepresentation] = [
+        .none: "Нет",
+        .soft: "Мягкая",
+        .strong: "Сильная",
+    ]
+}
+
 /// What "Edit Widget" shows.
 struct ClockOptions: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Часы и погода"
@@ -61,6 +84,8 @@ struct ClockOptions: WidgetConfigurationIntent {
     @Parameter(title: "Шрифт часов", default: .thin) var face: FaceChoice
     @Parameter(title: "Цвет часов", default: .white) var ink: InkChoice
     @Parameter(title: "Прозрачность часов", default: ClearChoice.none) var clear: ClearChoice
+    @Parameter(title: "Обводка часов", default: EdgeChoice.none) var edge: EdgeChoice
+    @Parameter(title: "Тень часов", default: ShadeChoice.none) var shade: ShadeChoice
     @Parameter(title: "Заряд батареи", default: true) var battery: Bool
     @Parameter(title: "Будильник", default: true) var alarm: Bool
 }
@@ -94,7 +119,8 @@ struct ClockProvider: AppIntentTimelineProvider {
         return (0..<count).map { i in
             let date = i == 0 ? now : minute.addingTimeInterval(Double(i) * 60)
             return ClockEntry(date: date, model: ClockModel(date: date, weather: weather, battery: battery, alarm: s.alarm.next(after: date), hasPlace: s.place != nil,
-                                                            face: Face(rawValue: options.face.rawValue) ?? .thin, ink: Ink(rawValue: options.ink.rawValue) ?? .white, solid: options.clear.solid, showsBattery: options.battery, showsAlarm: options.alarm))
+                                                            face: Face(rawValue: options.face.rawValue) ?? .thin, ink: Ink(rawValue: options.ink.rawValue) ?? .white, solid: options.clear.solid,
+                                                            edge: Edge(rawValue: options.edge.rawValue) ?? .none, shade: Shade(rawValue: options.shade.rawValue) ?? .none, showsBattery: options.battery, showsAlarm: options.alarm))
         }
     }
 }

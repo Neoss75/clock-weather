@@ -47,6 +47,12 @@ enum Ink: String, CaseIterable {
     }
 }
 
+/// The line around the digits.
+enum Edge: String { case none, dark, light, same }
+
+/// The shadow of the digits.
+enum Shade: String { case none, soft, strong }
+
 /// All that one picture of the widget needs.
 struct ClockModel {
     var date: Date
@@ -58,6 +64,8 @@ struct ClockModel {
     var ink: Ink = .white
     /// 0...1: how solid the digits are.
     var solid: Double = 1
+    var edge: Edge = .none
+    var shade: Shade = .none
     var showsBattery = true
     var showsAlarm = true
 

@@ -6,23 +6,66 @@ private let soft = Color.white.opacity(0.8)
 /// The digits as large as the room lets them be.
 struct BigTime: View {
     let m: ClockModel
+    @Environment(\.widgetRenderingMode) private var mode
 
     var body: some View {
         GeometryReader { g in
             // digits are about 0.72 of the font size high; the rest of the line is empty and may stick out
             let size = min(g.size.width / m.face.ratio, g.size.height / 0.74)
-            Text(m.time)
-                .font(m.face.font(size))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .contentTransition(.numericText())
-                .foregroundStyle(m.ink.color.opacity(m.solid))
-                .widgetAccentable()
-                .frame(width: g.size.width, height: size * 1.3, alignment: .leading)
-                .frame(width: g.size.width, height: g.size.height)
+            ZStack {
+                if let line, mode == .fullColor { outline(line, size, g.size) }
+                digits(size, g.size).foregroundStyle(m.ink.color.opacity(m.solid)).widgetAccentable()
+            }
+            .modifier(DigitShadow(shade: mode == .fullColor ? m.shade : .none))
+            .frame(width: g.size.width, height: g.size.height)
         }
         .animation(.easeInOut(duration: 0.6), value: m.step)
+    }
+
+    private var line: Color? {
+        switch m.edge {
+        case .none: nil
+        case .dark: Color(hex: 0x0A1020)
+        case .light: .white
+        case .same: m.ink.color
+        }
+    }
+
+    private func digits(_ size: CGFloat, _ room: CGSize) -> some View {
+        Text(m.time)
+            .font(m.face.font(size))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .contentTransition(.numericText())
+            .frame(width: room.width, height: size * 1.3, alignment: .leading)
+    }
+
+    /// SwiftUI draws no line around letters. So the digits are laid 12 times in a small circle and the digits themselves
+    /// are cut out of that: only the line is left, and see-through digits stay see-through.
+    private func outline(_ color: Color, _ size: CGFloat, _ room: CGSize) -> some View {
+        let r = min(2, max(1, size * 0.018))
+        return ZStack {
+            ForEach(0..<12, id: \.self) { i in
+                let a = Double(i) * .pi / 6
+                digits(size, room).foregroundStyle(color).offset(x: r * cos(a), y: r * sin(a))
+            }
+            digits(size, room).foregroundStyle(.black).blendMode(.destinationOut)
+        }
+        .compositingGroup()
+        .accessibilityHidden(true)
+    }
+}
+
+private struct DigitShadow: ViewModifier {
+    let shade: Shade
+
+    @ViewBuilder func body(content: Content) -> some View {
+        switch shade {
+        case .none: content
+        case .soft: content.compositingGroup().shadow(color: .black.opacity(0.35), radius: 4, y: 2)
+        case .strong: content.compositingGroup().shadow(color: .black.opacity(0.65), radius: 5, x: 2, y: 4)
+        }
     }
 }
 
