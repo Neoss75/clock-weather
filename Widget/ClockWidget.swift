@@ -17,11 +17,50 @@ enum FaceChoice: String, AppEnum {
     ]
 }
 
+enum InkChoice: String, AppEnum {
+    case white, yellow, orange, coral, pink, lilac, sky, mint
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Цвет часов"
+    static let caseDisplayRepresentations: [InkChoice: DisplayRepresentation] = [
+        .white: "Белый",
+        .yellow: "Жёлтый",
+        .orange: "Оранжевый",
+        .coral: "Коралловый",
+        .pink: "Розовый",
+        .lilac: "Сиреневый",
+        .sky: "Голубой",
+        .mint: "Мятный",
+    ]
+}
+
+enum ClearChoice: String, AppEnum {
+    case none, slight, medium, strong
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Прозрачность часов"
+    static let caseDisplayRepresentations: [ClearChoice: DisplayRepresentation] = [
+        .none: "Нет",
+        .slight: "Лёгкая (20 %)",
+        .medium: "Средняя (40 %)",
+        .strong: "Сильная (60 %)",
+    ]
+
+    var solid: Double {
+        switch self {
+        case .none: 1
+        case .slight: 0.8
+        case .medium: 0.6
+        case .strong: 0.4
+        }
+    }
+}
+
 /// What "Edit Widget" shows.
 struct ClockOptions: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Часы и погода"
 
     @Parameter(title: "Шрифт часов", default: .thin) var face: FaceChoice
+    @Parameter(title: "Цвет часов", default: .white) var ink: InkChoice
+    @Parameter(title: "Прозрачность часов", default: ClearChoice.none) var clear: ClearChoice
     @Parameter(title: "Заряд батареи", default: true) var battery: Bool
     @Parameter(title: "Будильник", default: true) var alarm: Bool
 }
@@ -55,7 +94,7 @@ struct ClockProvider: AppIntentTimelineProvider {
         return (0..<count).map { i in
             let date = i == 0 ? now : minute.addingTimeInterval(Double(i) * 60)
             return ClockEntry(date: date, model: ClockModel(date: date, weather: weather, battery: battery, alarm: s.alarm.next(after: date), hasPlace: s.place != nil,
-                                                            face: Face(rawValue: options.face.rawValue) ?? .thin, showsBattery: options.battery, showsAlarm: options.alarm))
+                                                            face: Face(rawValue: options.face.rawValue) ?? .thin, ink: Ink(rawValue: options.ink.rawValue) ?? .white, solid: options.clear.solid, showsBattery: options.battery, showsAlarm: options.alarm))
         }
     }
 }

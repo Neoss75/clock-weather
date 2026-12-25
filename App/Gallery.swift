@@ -16,6 +16,13 @@ struct Gallery: View {
         return ClockModel(date: date, weather: w, battery: Battery(level: level, charging: charging), alarm: Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: .now), hasPlace: true, face: face)
     }
 
+    private func tinted(_ sky: Sky, day: Bool, ink: Ink, solid: Double) -> ClockModel {
+        var m = model(sky, day: day)
+        m.ink = ink
+        m.solid = solid
+        return m
+    }
+
     private func card(_ m: ClockModel, _ f: WidgetFamily, _ size: CGSize? = nil) -> some View {
         ClockWidgetView(m: m, family: f)
             .frame(width: size?.width ?? (f == .systemSmall ? 170 : 364), height: size?.height ?? (f == .systemLarge ? 382 : 170))
@@ -40,6 +47,18 @@ struct Gallery: View {
                 card(model(.clear, day: false), .systemLarge)
                 HStack(spacing: 8) { card(model(.clear, day: false, face: .rounded), .systemSmall); card(model(.storm, day: false), .systemSmall) }
                 card(model(.clear, day: true, face: .rounded, first: 24), .systemMedium)
+            case 7: // every colour, on the brightest grounds and on others
+                let skies: [(Sky, Bool)] = [(.clear, true), (.snow, true), (.fog, true), (.cloud, true)]
+                ForEach(0..<4, id: \.self) { row in
+                    HStack(spacing: 8) {
+                        ForEach(0..<2, id: \.self) { col in card(tinted(skies[row].0, day: skies[row].1, ink: Ink.allCases[row * 2 + col], solid: 1), .systemSmall) }
+                    }
+                }
+            case 8: // each step of see-through
+                card(tinted(.clear, day: false, ink: .yellow, solid: 0.8), .systemMedium)
+                card(tinted(.clear, day: true, ink: .white, solid: 0.6), .systemMedium)
+                card(tinted(.snow, day: true, ink: .mint, solid: 0.4), .systemMedium)
+                card(tinted(.cloud, day: false, ink: .white, solid: 0.4), .systemMedium)
             default: card(model(.rain, day: true), .systemLarge)
             }
         }

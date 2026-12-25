@@ -29,6 +29,24 @@ enum Face: String, CaseIterable {
     }
 }
 
+/// The colours of the digits. All are light: every ground of the widget is of a middle or dark tone.
+enum Ink: String, CaseIterable {
+    case white, yellow, orange, coral, pink, lilac, sky, mint
+
+    var color: Color {
+        switch self {
+        case .white: .white
+        case .yellow: Color(hex: 0xFFE27A)
+        case .orange: Color(hex: 0xFFC08A)
+        case .coral: Color(hex: 0xFFB3A6)
+        case .pink: Color(hex: 0xFFB8DC)
+        case .lilac: Color(hex: 0xD9C6FF)
+        case .sky: Color(hex: 0xA8E1FF)
+        case .mint: Color(hex: 0xA6F5CF)
+        }
+    }
+}
+
 /// All that one picture of the widget needs.
 struct ClockModel {
     var date: Date
@@ -37,6 +55,9 @@ struct ClockModel {
     var alarm: Date?
     var hasPlace: Bool
     var face: Face = .thin
+    var ink: Ink = .white
+    /// 0...1: how solid the digits are.
+    var solid: Double = 1
     var showsBattery = true
     var showsAlarm = true
 

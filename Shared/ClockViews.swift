@@ -17,7 +17,7 @@ struct BigTime: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .contentTransition(.numericText())
-                .foregroundStyle(.white)
+                .foregroundStyle(m.ink.color.opacity(m.solid))
                 .widgetAccentable()
                 .frame(width: g.size.width, height: size * 1.3, alignment: .leading)
                 .frame(width: g.size.width, height: g.size.height)
