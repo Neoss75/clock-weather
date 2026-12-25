@@ -86,7 +86,6 @@ struct ClockOptions: WidgetConfigurationIntent {
     @Parameter(title: "Прозрачность часов", default: ClearChoice.none) var clear: ClearChoice
     @Parameter(title: "Обводка часов", default: EdgeChoice.none) var edge: EdgeChoice
     @Parameter(title: "Тень часов", default: ShadeChoice.none) var shade: ShadeChoice
-    @Parameter(title: "Заряд батареи", default: true) var battery: Bool
     @Parameter(title: "Будильник", default: true) var alarm: Bool
 }
 
@@ -97,14 +96,14 @@ struct ClockEntry: TimelineEntry {
 
 struct ClockProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> ClockEntry {
-        ClockEntry(date: .now, model: ClockModel(date: .now, battery: Battery(level: 0.8, charging: false), hasPlace: true))
+        ClockEntry(date: .now, model: ClockModel(date: .now, hasPlace: true))
     }
 
     func snapshot(for options: ClockOptions, in context: Context) async -> ClockEntry {
         await entries(options, count: 1, maxAge: .infinity)[0]
     }
 
-    /// One picture a minute for 90 minutes. iOS is asked for new ones every 30 minutes, for the weather and the battery;
+    /// One picture a minute for 90 minutes. iOS is asked for new ones every 30 minutes, for the weather;
     /// the rest is a reserve for when it comes late.
     func timeline(for options: ClockOptions, in context: Context) async -> Timeline<ClockEntry> {
         Timeline(entries: await entries(options, count: 90, maxAge: 25 * 60), policy: .after(.now.addingTimeInterval(30 * 60)))
@@ -114,13 +113,12 @@ struct ClockProvider: AppIntentTimelineProvider {
         let s = Store.settings, now = Date()
         var weather: Weather?
         if let place = s.place { weather = await WeatherService.current(for: place, maxAge: maxAge) }
-        let battery = await Battery.now
         let minute = Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now
         return (0..<count).map { i in
             let date = i == 0 ? now : minute.addingTimeInterval(Double(i) * 60)
-            return ClockEntry(date: date, model: ClockModel(date: date, weather: weather, battery: battery, alarm: s.alarm.next(after: date), hasPlace: s.place != nil,
+            return ClockEntry(date: date, model: ClockModel(date: date, weather: weather, alarm: s.alarm.next(after: date), hasPlace: s.place != nil,
                                                             face: Face(rawValue: options.face.rawValue) ?? .thin, ink: Ink(rawValue: options.ink.rawValue) ?? .white, solid: options.clear.solid,
-                                                            edge: Edge(rawValue: options.edge.rawValue) ?? .none, shade: Shade(rawValue: options.shade.rawValue) ?? .none, showsBattery: options.battery, showsAlarm: options.alarm))
+                                                            edge: Edge(rawValue: options.edge.rawValue) ?? .none, shade: Shade(rawValue: options.shade.rawValue) ?? .none, showsAlarm: options.alarm))
         }
     }
 }
@@ -134,7 +132,7 @@ struct ClockEntryView: View {
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.model.hour.map { degrees($0.temp) + " " + entry.model.words() } ?? "Погода").font(.system(size: 15, weight: .semibold))
-                StatusLine(m: entry.model)
+                if entry.model.showsAlarm { AlarmLabel(date: entry.model.alarm) }
             }
             .containerBackground(.clear, for: .widget)
         default:
@@ -149,7 +147,7 @@ struct ClockWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "ClockWeather", intent: ClockOptions.self, provider: ClockProvider()) { ClockEntryView(entry: $0) }
             .configurationDisplayName("Часы и погода")
-            .description("Крупные часы, живая погода, заряд и будильник.")
+            .description("Крупные часы, живая погода и будильник.")
             .supportedFamilies([.systemMedium, .systemSmall, .systemLarge, .accessoryRectangular])
             .contentMarginsDisabled()
     }

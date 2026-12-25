@@ -6,14 +6,14 @@ import WidgetKit
 struct Gallery: View {
     private let page = UserDefaults.standard.integer(forKey: "page")
 
-    private func model(_ sky: Sky, day: Bool, face: Face = .thin, charging: Bool = false, level: Double = 0.51, first: Double = -4) -> ClockModel {
+    private func model(_ sky: Sky, day: Bool, face: Face = .thin, first: Double = -4) -> ClockModel {
         let start = Calendar.current.dateInterval(of: .hour, for: .now)!.start, midnight = Calendar.current.startOfDay(for: .now)
         let place = Place(name: "Пример, Страна", latitude: 0, longitude: 0)
         let w = Weather(place: place, loaded: .now, zone: TimeZone.current.identifier,
                         hours: (0..<12).map { .init(date: start.addingTimeInterval(Double($0) * 3600), temp: Double($0) + first, sky: sky, day: day) },
                         days: (0..<5).map { .init(date: midnight.addingTimeInterval(Double($0) * 86400), low: Double($0) - 12, high: Double($0) + 1, sky: Sky.allCases[$0]) })
         let date = Calendar.current.dateInterval(of: .minute, for: .now)!.start
-        return ClockModel(date: date, weather: w, battery: Battery(level: level, charging: charging), alarm: Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: .now), hasPlace: true, face: face)
+        return ClockModel(date: date, weather: w, alarm: Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: .now), hasPlace: true, face: face)
     }
 
     private func tinted(_ sky: Sky, day: Bool, ink: Ink, solid: Double, face: Face = .thin, edge: Edge = .none, shade: Shade = .none) -> ClockModel {
@@ -41,6 +41,12 @@ struct Gallery: View {
         return m
     }
 
+    private func quiet(_ m: ClockModel) -> ClockModel {
+        var m = m
+        m.showsAlarm = false
+        return m
+    }
+
     /// Dry now, something falls in 3 hours.
     private func soon(_ sky: Sky, _ next: Sky, day: Bool) -> ClockModel {
         var m = model(sky, day: day)
@@ -59,7 +65,7 @@ struct Gallery: View {
         VStack(spacing: 8) {
             switch page {
             case 0: ForEach([Sky.clear, .partly, .cloud, .fog], id: \.self) { card(model($0, day: true), .systemMedium) }
-            case 1: ForEach([Sky.rain, .snow, .storm, .clear], id: \.self) { card(model($0, day: false, charging: $0 == .snow, level: $0 == .storm ? 0.12 : 0.51), .systemMedium) }
+            case 1: ForEach([Sky.rain, .snow, .storm, .clear], id: \.self) { card(model($0, day: false), .systemMedium) }
             case 2: ForEach([Face.bold, .narrow, .regular, .rounded], id: \.self) { card(model(.partly, day: false, face: $0), .systemMedium) }
             case 3: ForEach([Face.serif, .mono], id: \.self) { card(model(.drizzle, day: true, face: $0), .systemMedium) }
                 HStack(spacing: 8) { card(model(.snow, day: true), .systemSmall); card(model(.clear, day: true, face: .narrow), .systemSmall) }
@@ -107,6 +113,7 @@ struct Gallery: View {
                 card(soon(.cloud, .snow, day: true), .systemMedium)
                 card(soon(.partly, .drizzle, day: false), .systemMedium, CGSize(width: 329, height: 155))
                 HStack(spacing: 8) { card(soon(.clear, .drizzle, day: false), .systemSmall); card(soon(.fog, .storm, day: true), .systemSmall) }
+                card(quiet(soon(.partly, .snow, day: true)), .systemMedium)
             default: card(model(.rain, day: true), .systemLarge)
             }
         }

@@ -15,7 +15,7 @@ struct HomeView: View {
             Form {
                 Section {
                     TimelineView(.everyMinute) { t in
-                        let m = ClockModel(date: t.date, weather: app.weather, battery: app.battery, alarm: app.settings.alarm.next(after: t.date), hasPlace: app.settings.place != nil)
+                        let m = ClockModel(date: t.date, weather: app.weather, alarm: app.settings.alarm.next(after: t.date), hasPlace: app.settings.place != nil)
                         ClockWidgetView(m: m, family: .systemMedium)
                             .frame(height: 158)
                             .background(Ground(m: m))
@@ -38,7 +38,7 @@ struct HomeView: View {
                 alarm
                 Section("Как поставить виджет") {
                     Text("Удерживайте пустое место на экране «Домой», затем «Изменить» → «Добавить виджет» → «Часы-погода».")
-                    Text("Шрифт, цвет, прозрачность, обводка и тень часов: удерживайте виджет, затем «Изменить виджет». Там же можно убрать заряд и будильник.")
+                    Text("Шрифт, цвет, прозрачность, обводка и тень часов: удерживайте виджет, затем «Изменить виджет». Там же можно убрать будильник.")
                 }
                 Section {
                     Link("Погода: Open-Meteo", destination: URL(string: "https://open-meteo.com/")!)
@@ -49,9 +49,6 @@ struct HomeView: View {
             .navigationTitle("Часы-погода")
         }
         .task(id: phase) { if phase == .active { await app.refresh() } }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification).receive(on: DispatchQueue.main)) { _ in
-            Task { await app.refresh() }
-        }
         .alert("Не получилось", isPresented: Binding(get: { app.problem != nil }, set: { if !$0 { app.problem = nil } })) {
             Button("Понятно") {}
         } message: { Text(app.problem ?? "") }

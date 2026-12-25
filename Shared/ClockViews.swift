@@ -69,28 +69,6 @@ private struct DigitShadow: ViewModifier {
     }
 }
 
-/// No number: since iOS 17 an app gets the level in steps of 5 %, so it would differ from the status bar.
-struct BatteryBar: View {
-    let battery: Battery
-
-    private var color: Color { battery.charging ? .green : battery.level <= 0.2 ? Color(hex: 0xFF6B5E) : .white }
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if battery.charging { Image(systemName: "bolt.fill").font(.system(size: 11)).foregroundStyle(color) }
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.22))
-                    Capsule().fill(color).frame(width: max(g.size.height, g.size.width * battery.level))
-                }
-            }
-            .frame(height: 6)
-        }
-        .accessibilityElement()
-        .accessibilityLabel("Заряд примерно \(Int((battery.level * 100).rounded())) процентов" + (battery.charging ? ", заряжается" : ""))
-    }
-}
-
 struct AlarmLabel: View {
     let date: Date?
 
@@ -103,19 +81,6 @@ struct AlarmLabel: View {
         .fixedSize()
         .accessibilityElement()
         .accessibilityLabel(date.map { "Будильник на " + ClockModel.clock($0) } ?? "Будильник выключен")
-    }
-}
-
-/// The battery and the alarm in 1 line.
-struct StatusLine: View {
-    let m: ClockModel
-
-    var body: some View {
-        HStack(spacing: 10) {
-            if m.showsBattery, let b = m.battery { BatteryBar(battery: b) } else { Spacer(minLength: 0) }
-            if m.showsAlarm { AlarmLabel(date: m.alarm) }
-        }
-        .frame(height: 16)
     }
 }
 
@@ -158,7 +123,7 @@ struct ClockWidgetView: View {
                 WeatherFigure(sky: m.sky, day: m.isDay, step: m.step, height: 40, moon: m.moon, south: m.south)
             }
             BigTime(m: m)
-            StatusLine(m: m)
+            if m.showsAlarm { AlarmLabel(date: m.alarm).frame(height: 16) }
         }
     }
 
@@ -166,7 +131,7 @@ struct ClockWidgetView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
                 BigTime(m: m)
-                StatusLine(m: m)
+                if m.showsAlarm { AlarmLabel(date: m.alarm).frame(height: 16) }
             }
             // the figure, the temperature and the words with equal gaps between them
             VStack(spacing: 0) {

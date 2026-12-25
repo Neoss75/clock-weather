@@ -57,7 +57,6 @@ enum Shade: String { case none, soft, strong }
 struct ClockModel {
     var date: Date
     var weather: Weather?
-    var battery: Battery?
     var alarm: Date?
     var hasPlace: Bool
     var face: Face = .thin
@@ -66,7 +65,6 @@ struct ClockModel {
     var solid: Double = 1
     var edge: Edge = .none
     var shade: Shade = .none
-    var showsBattery = true
     var showsAlarm = true
     /// Only for the screenshots: a phase other than today's.
     var moonAngle: Double?

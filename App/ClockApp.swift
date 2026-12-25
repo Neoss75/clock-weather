@@ -21,7 +21,6 @@ struct ClockApp: App {
 final class AppModel: ObservableObject {
     @Published var settings = Store.settings
     @Published var weather = Store.weather
-    @Published var battery = Battery.now
     @Published var problem: String?
     @Published var locating = false
     private let locator = Locator()
@@ -35,7 +34,6 @@ final class AppModel: ObservableObject {
     }
 
     func refresh() async {
-        battery = Battery.now
         // a one-time alarm that has rung is off
         if settings.alarm.on, settings.alarm.next(after: .now) == nil {
             settings.alarm.on = false
