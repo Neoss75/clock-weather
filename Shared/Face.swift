@@ -68,10 +68,21 @@ struct ClockModel {
     var shade: Shade = .none
     var showsBattery = true
     var showsAlarm = true
+    /// Only for the screenshots: a phase other than today's.
+    var moonAngle: Double?
 
     var hour: Weather.Hour? { weather?.hour(at: date) }
     var sky: Sky { hour?.sky ?? .cloud }
-    var isDay: Bool { hour?.day ?? (7..<20).contains(Calendar.current.component(.hour, from: date)) }
+    var sun: Sun? { weather?.sun(at: date) }
+    var isDay: Bool { sun?.day ?? hour?.day ?? (7..<20).contains(Calendar.current.component(.hour, from: date)) }
+    var moon: Double { moonAngle ?? Moon.angle(at: date) }
+    var south: Bool { (weather?.place.latitude ?? 0) < 0 }
+
+    /// The weather in a word, or what is about to fall: "Снег с 18:00".
+    func words(zone: TimeZone = .current) -> String {
+        weather?.coming(at: date).map { $0.sky.word + " с " + Self.clock($0.date, zone: zone) } ?? sky.word
+    }
+
     /// Grows by one each minute: this is what the weather moves by.
     var step: Int { Int(date.timeIntervalSinceReferenceDate / 60) }
 
@@ -98,9 +109,27 @@ struct ClockModel {
 }
 
 extension Sky {
-    /// The ground of the widget: top and bottom.
-    func ground(day: Bool) -> [Color] {
-        let c: (UInt32, UInt32) = switch (self, day) {
+    /// The ground of the widget: top, middle and bottom. Around sunrise and sunset it goes from the night to the day
+    /// and takes on the red of the sky, the less of it the thicker the clouds.
+    func ground(day: Bool, sun: Sun?) -> [Color] {
+        let light = sun?.light ?? (day ? 1 : 0), n = shades(day: false), d = shades(day: true)
+        let top = Tone(n.0).mixed(with: Tone(d.0), light), bottom = Tone(n.1).mixed(with: Tone(d.1), light)
+        let base = [top, top.mixed(with: bottom, 0.5), bottom]
+        guard let sun, sun.glow > 0 else { return base.map(\.color) }
+        // pink in the morning, orange in the evening; dark enough for white words
+        let red: [UInt32] = sun.rising ? [0x34508C, 0x71528A, 0xA85574] : [0x2C2F6B, 0x743F6C, 0xA84E38]
+        let strength: Double = switch self {
+        case .clear: 1
+        case .partly: 0.9
+        case .cloud: 0.5
+        case .fog, .drizzle, .snow: 0.4
+        case .rain, .storm: 0.25
+        }
+        return zip(base, red).map { $0.mixed(with: Tone($1), strength * sun.glow).color }
+    }
+
+    private func shades(day: Bool) -> (UInt32, UInt32) {
+        switch (self, day) {
         case (.clear, true): (0x1259B0, 0x2272C4)
         case (.clear, false): (0x0B1238, 0x232B6B)
         case (.partly, true): (0x1F5C9E, 0x3A74AE)
@@ -118,8 +147,21 @@ extension Sky {
         case (.storm, true): (0x2B2A5E, 0x474A8C)
         case (.storm, false): (0x141331, 0x2D2D5E)
         }
-        return [Color(hex: c.0), Color(hex: c.1)]
     }
+}
+
+/// A colour that can be mixed.
+private struct Tone {
+    var r, g, b: Double
+
+    init(r: Double, g: Double, b: Double) { (self.r, self.g, self.b) = (r, g, b) }
+    init(_ hex: UInt32) { self.init(r: Double(hex >> 16 & 255) / 255, g: Double(hex >> 8 & 255) / 255, b: Double(hex & 255) / 255) }
+
+    func mixed(with o: Tone, _ part: Double) -> Tone {
+        Tone(r: r + (o.r - r) * part, g: g + (o.g - g) * part, b: b + (o.b - b) * part)
+    }
+
+    var color: Color { Color(red: r, green: g, blue: b) }
 }
 
 extension Color {

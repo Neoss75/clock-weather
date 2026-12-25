@@ -125,11 +125,12 @@ struct ClockWidgetView: View {
     let family: WidgetFamily
 
     private var temp: String { m.hour.map { degrees($0.temp) } ?? "—" }
-    private var word: String { m.hour != nil ? m.sky.word : m.hasPlace ? "Нет данных" : "Где вы?" }
+    /// The large widget lists the hours of the place, so there the word goes by them too.
+    private var word: String { m.hour != nil ? m.words(zone: family == .systemLarge ? m.weather?.timeZone ?? .current : .current) : m.hasPlace ? "Нет данных" : "Где вы?" }
 
     var body: some View {
         ZStack {
-            if m.hour != nil { Scenery(sky: m.sky, day: m.isDay, step: m.step, family: family) }
+            if m.hour != nil { Scenery(sky: m.sky, day: m.isDay, glow: m.sun?.glow ?? 0, step: m.step, family: family) }
             if m.hour != nil, m.sky.falls {
                 Falling(sky: m.sky, step: m.step, count: family == .systemLarge ? 48 : family == .systemMedium ? 24 : 12, color: .white.opacity(0.13), width: m.sky == .snow ? 5 : 2)
             }
@@ -154,7 +155,7 @@ struct ClockWidgetView: View {
                 .lineLimit(1)
                 .foregroundStyle(.white)
                 Spacer(minLength: 0)
-                WeatherFigure(sky: m.sky, day: m.isDay, step: m.step, height: 40)
+                WeatherFigure(sky: m.sky, day: m.isDay, step: m.step, height: 40, moon: m.moon, south: m.south)
             }
             BigTime(m: m)
             StatusLine(m: m)
@@ -169,7 +170,7 @@ struct ClockWidgetView: View {
             }
             // the figure, the temperature and the words with equal gaps between them
             VStack(spacing: 0) {
-                WeatherFigure(sky: m.sky, day: m.isDay, step: m.step, height: 44)
+                WeatherFigure(sky: m.sky, day: m.isDay, step: m.step, height: 44, moon: m.moon, south: m.south)
                 Spacer(minLength: 0)
                 Text(temp).font(.system(size: 32, weight: .semibold)).foregroundStyle(.white).contentTransition(.numericText())
                     .frame(height: 32)
@@ -230,6 +231,6 @@ struct ClockWidgetView: View {
 struct Ground: View {
     let m: ClockModel
     var body: some View {
-        LinearGradient(colors: m.sky.ground(day: m.isDay), startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: m.sky.ground(day: m.isDay, sun: m.sun), startPoint: .top, endPoint: .bottom)
     }
 }

@@ -26,6 +26,28 @@ struct Gallery: View {
         return m
     }
 
+    /// So many minutes after sunrise or sunset; less than 0: before it.
+    private func low(_ sky: Sky, rising: Bool, after minutes: Double) -> ClockModel {
+        var m = model(sky, day: true)
+        let event = m.date.addingTimeInterval(-minutes * 60)
+        m.weather?.days[0].sunrise = rising ? event : event.addingTimeInterval(-8 * 3600)
+        m.weather?.days[0].sunset = rising ? event.addingTimeInterval(8 * 3600) : event
+        return m
+    }
+
+    private func moon(_ angle: Double, _ sky: Sky = .clear) -> ClockModel {
+        var m = model(sky, day: false)
+        m.moonAngle = angle
+        return m
+    }
+
+    /// Dry now, something falls in 3 hours.
+    private func soon(_ sky: Sky, _ next: Sky, day: Bool) -> ClockModel {
+        var m = model(sky, day: day)
+        for i in 3..<12 { m.weather?.hours[i].sky = next }
+        return m
+    }
+
     private func card(_ m: ClockModel, _ f: WidgetFamily, _ size: CGSize? = nil) -> some View {
         ClockWidgetView(m: m, family: f)
             .frame(width: size?.width ?? (f == .systemSmall ? 170 : 364), height: size?.height ?? (f == .systemLarge ? 382 : 170))
@@ -70,6 +92,21 @@ struct Gallery: View {
                     card(tinted(.snow, day: true, ink: .sky, solid: 0.65, face: .serif, edge: .light, shade: .soft), .systemSmall)
                     card(tinted(.rain, day: false, ink: .coral, solid: 1, face: .mono, edge: .dark, shade: .strong), .systemSmall)
                 }
+            case 10: // dawn and dusk
+                card(low(.clear, rising: true, after: -20), .systemMedium)
+                card(low(.clear, rising: true, after: 5), .systemMedium)
+                card(low(.partly, rising: false, after: -3), .systemMedium)
+                card(low(.clear, rising: false, after: 20), .systemMedium)
+            case 11: // dusk under clouds, and 4 moons
+                card(low(.cloud, rising: false, after: -3), .systemMedium)
+                card(low(.snow, rising: true, after: 3), .systemMedium)
+                ForEach([[4.0, 50], [90, 130], [180, 300]], id: \.self) { row in
+                    HStack(spacing: 8) { ForEach(row, id: \.self) { card(moon($0), .systemSmall, CGSize(width: 170, height: 125)) } }
+                }
+            case 12: // what is about to fall; the moon of today
+                card(soon(.cloud, .snow, day: true), .systemMedium)
+                card(soon(.partly, .drizzle, day: false), .systemMedium, CGSize(width: 329, height: 155))
+                HStack(spacing: 8) { card(soon(.clear, .drizzle, day: false), .systemSmall); card(soon(.fog, .storm, day: true), .systemSmall) }
             default: card(model(.rain, day: true), .systemLarge)
             }
         }

@@ -133,7 +133,7 @@ struct ClockEntryView: View {
         switch family {
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.model.hour.map { degrees($0.temp) + " " + entry.model.sky.word } ?? "Погода").font(.system(size: 15, weight: .semibold))
+                Text(entry.model.hour.map { degrees($0.temp) + " " + entry.model.words() } ?? "Погода").font(.system(size: 15, weight: .semibold))
                 StatusLine(m: entry.model)
             }
             .containerBackground(.clear, for: .widget)

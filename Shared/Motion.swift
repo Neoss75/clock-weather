@@ -59,6 +59,8 @@ struct WeatherFigure: View {
     var day: Bool
     var step: Int
     var height: CGFloat
+    var moon: Double
+    var south: Bool
 
     private var side: CGFloat { step.isMultiple(of: 2) ? 1 : -1 }
     private var ease: Animation { .easeInOut(duration: 2) }
@@ -99,12 +101,16 @@ struct WeatherFigure: View {
     }
 
     @ViewBuilder private func light(_ size: CGFloat) -> some View {
-        Image(systemName: day ? "sun.max.fill" : "moon.fill")
-            .resizable().scaledToFit()
-            .frame(width: size, height: size)
-            .foregroundStyle(Color.sun)
-            // 8 rays: 45 degrees look the same when the turn is over
-            .rotationEffect(.degrees(day ? Double(step % 8000) * 45 : Double(side) * 10))
+        if day {
+            Image(systemName: "sun.max.fill")
+                .resizable().scaledToFit()
+                .frame(width: size, height: size)
+                .foregroundStyle(Color.sun)
+                // 8 rays: 45 degrees look the same when the turn is over
+                .rotationEffect(.degrees(Double(step % 8000) * 45))
+        } else {
+            MoonDisc(angle: moon, south: south, size: size * 0.9).rotationEffect(.degrees(Double(side) * 5))
+        }
     }
 
     private func cloud(_ size: CGFloat, opacity: Double = 1) -> some View {

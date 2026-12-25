@@ -47,7 +47,8 @@ enum Sky: String, Codable, CaseIterable {
 
 struct Weather: Codable, Equatable {
     struct Hour: Codable, Equatable { var date: Date; var temp: Double; var sky: Sky; var day: Bool }
-    struct Day: Codable, Equatable { var date: Date; var low: Double; var high: Double; var sky: Sky }
+    /// No sunrise and sunset: a polar day or night, or a file saved before they were asked for.
+    struct Day: Codable, Equatable { var date: Date; var low: Double; var high: Double; var sky: Sky; var sunrise: Date?; var sunset: Date? }
 
     var place: Place
     var loaded: Date
@@ -75,7 +76,7 @@ func degrees(_ v: Double) -> String {
 enum WeatherService {
     private struct Forecast: Decodable {
         struct Hourly: Decodable { let time: [Double]; let temperature_2m: [Double?]; let weather_code: [Int?]; let is_day: [Int?] }
-        struct Daily: Decodable { let time: [Double]; let temperature_2m_max: [Double?]; let temperature_2m_min: [Double?]; let weather_code: [Int?] }
+        struct Daily: Decodable { let time: [Double]; let temperature_2m_max: [Double?]; let temperature_2m_min: [Double?]; let weather_code: [Int?]; let sunrise: [Double?]; let sunset: [Double?] }
         let timezone: String
         let hourly: Hourly
         let daily: Daily
@@ -101,7 +102,7 @@ enum WeatherService {
             .init(name: "latitude", value: rounded(place.latitude)),
             .init(name: "longitude", value: rounded(place.longitude)),
             .init(name: "hourly", value: "temperature_2m,weather_code,is_day"),
-            .init(name: "daily", value: "temperature_2m_max,temperature_2m_min,weather_code"),
+            .init(name: "daily", value: "temperature_2m_max,temperature_2m_min,weather_code,sunrise,sunset"),
             // a week and 1 day: a forecast saved before midnight still has 7 days after it
             .init(name: "forecast_days", value: "8"),
             .init(name: "timezone", value: "auto"),
@@ -115,7 +116,13 @@ enum WeatherService {
         }
         let days = f.daily.time.indices.compactMap { i -> Weather.Day? in
             guard let lo = f.daily.temperature_2m_min[i], let hi = f.daily.temperature_2m_max[i], let code = f.daily.weather_code[i] else { return nil }
-            return .init(date: Date(timeIntervalSince1970: f.daily.time[i]), low: lo, high: hi, sky: Sky(code: code))
+            var day = Weather.Day(date: Date(timeIntervalSince1970: f.daily.time[i]), low: lo, high: hi, sky: Sky(code: code))
+            // Open-Meteo sends a polar night as a day of 0 hours and a polar day as one of 24
+            if let up = f.daily.sunrise[i], let down = f.daily.sunset[i], down - up > 60, down - up < 86000 {
+                day.sunrise = Date(timeIntervalSince1970: up)
+                day.sunset = Date(timeIntervalSince1970: down)
+            }
+            return day
         }
         return Weather(place: place, loaded: Date(), zone: f.timezone, hours: hours, days: days)
     }

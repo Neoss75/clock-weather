@@ -79,6 +79,8 @@ struct Lightning: Shape {
 struct Scenery: View {
     var sky: Sky
     var day: Bool
+    /// 0...1: dawn or dusk, which hides the stars.
+    var glow: Double
     var step: Int
     var family: WidgetFamily
 
@@ -91,9 +93,9 @@ struct Scenery: View {
             ZStack {
                 switch sky {
                 case .clear:
-                    if day { sun(s, 1) } else { night(s, 1) }
+                    if day { sun(s, 1) } else { night(s, 1).opacity(1 - glow) }
                 case .partly:
-                    if day { sun(s, 0.6) } else { night(s, 0.6) }
+                    if day { sun(s, 0.6) } else { night(s, 0.6).opacity(1 - glow) }
                     clouds(s, 0.07)
                 case .cloud:
                     clouds(s, 0.09)
