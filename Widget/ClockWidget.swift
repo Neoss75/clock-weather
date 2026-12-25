@@ -40,16 +40,16 @@ enum ClearChoice: String, AppEnum {
     static let caseDisplayRepresentations: [ClearChoice: DisplayRepresentation] = [
         .none: "Нет",
         .slight: "Лёгкая (20 %)",
-        .medium: "Средняя (40 %)",
-        .strong: "Сильная (60 %)",
+        .medium: "Средняя (35 %)",
+        .strong: "Сильная (50 %)",
     ]
 
     var solid: Double {
         switch self {
         case .none: 1
         case .slight: 0.8
-        case .medium: 0.6
-        case .strong: 0.4
+        case .medium: 0.65
+        case .strong: 0.5
         }
     }
 }

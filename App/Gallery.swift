@@ -59,15 +59,15 @@ struct Gallery: View {
                 }
             case 8: // each step of see-through
                 card(tinted(.clear, day: false, ink: .yellow, solid: 0.8), .systemMedium)
-                card(tinted(.clear, day: true, ink: .white, solid: 0.6), .systemMedium)
-                card(tinted(.snow, day: true, ink: .mint, solid: 0.4), .systemMedium)
-                card(tinted(.cloud, day: false, ink: .white, solid: 0.4), .systemMedium)
+                card(tinted(.clear, day: true, ink: .white, solid: 0.65), .systemMedium)
+                card(tinted(.snow, day: true, ink: .mint, solid: 0.5), .systemMedium)
+                card(tinted(.cloud, day: false, ink: .white, solid: 0.5), .systemMedium)
             case 9: // lines around the digits and shadows
                 card(tinted(.clear, day: true, ink: .white, solid: 1, face: .bold, edge: .dark, shade: .soft), .systemMedium)
-                card(tinted(.clear, day: false, ink: .yellow, solid: 0.4, face: .rounded, edge: .same), .systemMedium)
+                card(tinted(.clear, day: false, ink: .yellow, solid: 0.5, face: .rounded, edge: .same), .systemMedium)
                 card(tinted(.partly, day: true, ink: .white, solid: 1, face: .thin, shade: .strong), .systemMedium)
                 HStack(spacing: 8) {
-                    card(tinted(.snow, day: true, ink: .sky, solid: 0.6, face: .serif, edge: .light, shade: .soft), .systemSmall)
+                    card(tinted(.snow, day: true, ink: .sky, solid: 0.65, face: .serif, edge: .light, shade: .soft), .systemSmall)
                     card(tinted(.rain, day: false, ink: .coral, solid: 1, face: .mono, edge: .dark, shade: .strong), .systemSmall)
                 }
             default: card(model(.rain, day: true), .systemLarge)

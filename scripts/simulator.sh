@@ -17,6 +17,14 @@ done
 xcrun simctl boot "$DEV"
 t 420 xcrun simctl bootstatus "$DEV" -b | tail -n 2
 t 120 xcrun simctl install "$DEV" "$APP" || exit 1
+# A new simulator can hang for minutes before it starts any app. Wait for one of Apple's own, so that a slow
+# simulator is not taken for a fault of ours.
+warm=no
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  if t 60 xcrun simctl launch "$DEV" com.apple.Preferences; then warm=yes; break; fi
+  echo "the simulator is not ready yet ($i)"; sleep 3
+done
+[ $warm = yes ] || { echo "::error::the simulator starts no app at all, not even Settings"; exit 1; }
 bad=0
 shot() {
   local name="$1"; shift
@@ -33,6 +41,6 @@ shot() {
   [[ "$running" == *"$ID"* ]] || { echo "::error::$name: the app has closed"; bad=1; }
   t 60 xcrun simctl io "$DEV" screenshot "shots/$name.png" || bad=1
 }
-shot home
 for p in 0 1 2 3 4 5 6 7 8 9; do shot "gallery-$p" -gallery -page "$p"; done
+shot home
 exit $bad
