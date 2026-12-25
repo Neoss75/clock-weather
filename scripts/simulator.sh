@@ -43,4 +43,5 @@ shot() {
 }
 for p in 0 1 2 3 4 5 6 7 8 9; do shot "gallery-$p" -gallery -page "$p"; done
 shot home
+shot week -demo
 exit $bad

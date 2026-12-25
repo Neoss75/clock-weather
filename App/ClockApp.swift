@@ -27,6 +27,13 @@ final class AppModel: ObservableObject {
     private let locator = Locator()
     private var alarmWork: Task<Void, Never>?
 
+    init() {
+        #if DEBUG
+        // for the screenshots: a well-known city with its real forecast
+        if ProcessInfo.processInfo.arguments.contains("-demo") { settings.place = Place(name: "Лондон, Великобритания", latitude: 51.51, longitude: -0.13) }
+        #endif
+    }
+
     func refresh() async {
         battery = Battery.now
         // a one-time alarm that has rung is off

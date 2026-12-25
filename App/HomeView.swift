@@ -24,6 +24,16 @@ struct HomeView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 }
+                if app.settings.place != nil {
+                    Section("Погода на неделю") {
+                        if let w = app.weather {
+                            TimelineView(.everyMinute) { t in WeekStrip(weather: w, now: t.date) }
+                                .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                        } else {
+                            Text("Прогноз появится, когда будет интернет").foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 place
                 alarm
                 Section("Как поставить виджет") {

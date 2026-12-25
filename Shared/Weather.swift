@@ -102,7 +102,8 @@ enum WeatherService {
             .init(name: "longitude", value: rounded(place.longitude)),
             .init(name: "hourly", value: "temperature_2m,weather_code,is_day"),
             .init(name: "daily", value: "temperature_2m_max,temperature_2m_min,weather_code"),
-            .init(name: "forecast_days", value: "7"),
+            // a week and 1 day: a forecast saved before midnight still has 7 days after it
+            .init(name: "forecast_days", value: "8"),
             .init(name: "timezone", value: "auto"),
             .init(name: "timeformat", value: "unixtime"),
             .init(name: "temperature_unit", value: Locale.current.measurementSystem == .us ? "fahrenheit" : "celsius"),
