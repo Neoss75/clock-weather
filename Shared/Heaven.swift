@@ -52,7 +52,7 @@ struct MoonLight: Shape {
 
     func path(in r: CGRect) -> Path {
         let c = CGPoint(x: r.midX, y: r.midY), radius = min(r.width, r.height) / 2
-        let grows = angle < 180, a: CGFloat = (grows ? angle : 360 - angle) * .pi / 180
+        let grows = angle < 180, a = CGFloat(grows ? angle : 360 - angle) * .pi / 180
         // a growing moon is lit on the right
         let side: CGFloat = grows ? 1 : -1, bend: CGFloat = cos(a) * radius
         var p = Path()
