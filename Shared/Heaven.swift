@@ -52,18 +52,18 @@ struct MoonLight: Shape {
 
     func path(in r: CGRect) -> Path {
         let c = CGPoint(x: r.midX, y: r.midY), radius = min(r.width, r.height) / 2
-        let grows = angle < 180, a = (grows ? angle : 360 - angle) * .pi / 180
+        let grows = angle < 180, a: CGFloat = (grows ? angle : 360 - angle) * .pi / 180
         // a growing moon is lit on the right
-        let side: CGFloat = grows ? 1 : -1, bend = cos(a) * radius
+        let side: CGFloat = grows ? 1 : -1, bend: CGFloat = cos(a) * radius
         var p = Path()
         let n = 48
         for i in 0...n {
-            let v = Double(i) / Double(n) * .pi
+            let v: CGFloat = CGFloat(i) / CGFloat(n) * .pi
             let q = CGPoint(x: c.x + side * radius * sin(v), y: c.y - radius * cos(v))
             if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
         }
         for i in 0...n {
-            let v = Double(n - i) / Double(n) * .pi
+            let v: CGFloat = CGFloat(n - i) / CGFloat(n) * .pi
             p.addLine(to: CGPoint(x: c.x + side * bend * sin(v), y: c.y - radius * cos(v)))
         }
         p.closeSubpath()
