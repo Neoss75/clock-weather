@@ -36,16 +36,41 @@ struct Falling: View {
     var count: Int
     var color: Color
     var width: CGFloat
+    /// Near and far drops; the small picture of the weather has one sheet.
+    var deep = false
 
     var body: some View {
         ZStack {
-            Drops(snow: sky == .snow, count: count, seed: step % 1000)
-                .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
-                .id(step)
-                .transition(.push(from: .top))
+            if sky == .snow {
+                // the ZStack holds the old sheet while it goes and the new one while it comes
+                ZStack {
+                    Drops(snow: true, count: count, seed: step % 1000)
+                        .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
+                        .id(step)
+                        .transition(.push(from: .top))
+                }
+                .animation(.linear(duration: 2), value: step)
+            } else {
+                ForEach(0..<sheets.count, id: \.self) { i in
+                    let s = sheets[i]
+                    ZStack {
+                        Streaks(count: s.count, seed: step % 1000 * 3 + i, length: s.length, width: s.width)
+                            .fill(color.opacity(s.opacity))
+                            .id(step)
+                            .transition(.push(from: .top))
+                    }
+                    .animation(.linear(duration: s.seconds), value: step)
+                }
+            }
         }
-        .animation(.linear(duration: 2), value: step)
         .clipped()
+    }
+
+    /// Far drops are small, pale and slow, near ones large and fast.
+    private var sheets: [(count: Int, length: CGFloat, width: CGFloat, opacity: Double, seconds: Double)] {
+        if !deep { return [(count, width * 4, width * 1.5, 1, 2)] }
+        if sky == .drizzle { return [(count * 2, 6, 1, 0.9, 2), (count, 9, 1.4, 1, 1.7)] }
+        return [(count * 2, 10, 1.1, 0.8, 2), (count, 18, 1.9, 1, 1.6), (max(2, count / 3), 30, 3, 1.1, 1.2)]
     }
 }
 

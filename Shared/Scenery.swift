@@ -107,6 +107,9 @@ struct Scenery: View {
                 case .drizzle, .rain, .snow:
                     clouds(s, 0.05)
                 }
+                if sky.falls, sky != .snow {
+                    WetGlass(step: step, light: sky == .drizzle, family: family, free: words(s))
+                }
             }
             .frame(width: s.width, height: s.height)
         }

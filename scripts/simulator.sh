@@ -41,7 +41,7 @@ shot() {
   [[ "$running" == *"$ID"* ]] || { echo "::error::$name: the app has closed"; bad=1; }
   t 60 xcrun simctl io "$DEV" screenshot "shots/$name.png" || bad=1
 }
-for p in 0 1 2 3 4 5 6 7 8 9 10 11 12; do shot "gallery-$p" -gallery -page "$p"; done
+for p in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do shot "gallery-$p" -gallery -page "$p"; done
 shot home
 shot week -demo
 exit $bad

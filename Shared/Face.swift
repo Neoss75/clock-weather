@@ -31,7 +31,7 @@ enum Face: String, CaseIterable {
 
 /// The colours of the digits. All are light: every ground of the widget is of a middle or dark tone.
 enum Ink: String, CaseIterable {
-    case white, yellow, orange, coral, pink, lilac, sky, mint
+    case white, yellow, orange, coral, pink, lilac, sky, mint, gold, ice, sunset
 
     var color: Color {
         switch self {
@@ -43,6 +43,19 @@ enum Ink: String, CaseIterable {
         case .lilac: Color(hex: 0xD9C6FF)
         case .sky: Color(hex: 0xA8E1FF)
         case .mint: Color(hex: 0xA6F5CF)
+        case .gold: Color(hex: 0xFFD978)
+        case .ice: Color(hex: 0xC4E8FF)
+        case .sunset: Color(hex: 0xFFB39A)
+        }
+    }
+
+    /// From the top of the digits to the bottom.
+    var shades: [Color] {
+        switch self {
+        case .gold: [Color(hex: 0xFFF6CF), Color(hex: 0xFFD978), Color(hex: 0xF0AE3C)]
+        case .ice: [.white, Color(hex: 0xC4E8FF), Color(hex: 0x7CC9FF)]
+        case .sunset: [Color(hex: 0xFFE59A), Color(hex: 0xFFB08C), Color(hex: 0xFF9CC4)]
+        default: [color, color]
         }
     }
 }
@@ -53,11 +66,16 @@ enum Edge: String { case none, dark, light, same }
 /// The shadow of the digits.
 enum Shade: String { case none, soft, strong }
 
+/// What stands below the digits beside the alarm.
+enum Line: String { case none, feels, hours, sun }
+
 /// All that one picture of the widget needs.
 struct ClockModel {
     var date: Date
     var weather: Weather?
+    /// The next ring; nil when the alarm is off.
     var alarm: Date?
+    var alarmDays = ""
     var hasPlace: Bool
     var face: Face = .thin
     var ink: Ink = .white
@@ -66,10 +84,14 @@ struct ClockModel {
     var edge: Edge = .none
     var shade: Shade = .none
     var showsAlarm = true
+    var showsRange = false
+    var line: Line = .none
+    var festive = true
     /// Only for the screenshots: a phase other than today's.
     var moonAngle: Double?
 
     var hour: Weather.Hour? { weather?.hour(at: date) }
+    var today: Weather.Day? { hour == nil ? nil : weather?.days.last { $0.date <= date } }
     var sky: Sky { hour?.sky ?? .cloud }
     var sun: Sun? { weather?.sun(at: date) }
     var isDay: Bool { sun?.day ?? hour?.day ?? (7..<20).contains(Calendar.current.component(.hour, from: date)) }

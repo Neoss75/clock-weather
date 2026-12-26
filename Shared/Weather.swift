@@ -46,7 +46,7 @@ enum Sky: String, Codable, CaseIterable {
 }
 
 struct Weather: Codable, Equatable {
-    struct Hour: Codable, Equatable { var date: Date; var temp: Double; var sky: Sky; var day: Bool }
+    struct Hour: Codable, Equatable { var date: Date; var temp: Double; var sky: Sky; var day: Bool; var feels: Double?; var wind: Double? }
     /// No sunrise and sunset: a polar day or night, or a file saved before they were asked for.
     struct Day: Codable, Equatable { var date: Date; var low: Double; var high: Double; var sky: Sky; var sunrise: Date?; var sunset: Date? }
 
@@ -55,6 +55,8 @@ struct Weather: Codable, Equatable {
     var zone: String
     var hours: [Hour]
     var days: [Day]
+
+    static var imperial: Bool { Locale.current.measurementSystem == .us }
 
     var timeZone: TimeZone { TimeZone(identifier: zone) ?? .current }
 
@@ -75,7 +77,7 @@ func degrees(_ v: Double) -> String {
 /// Open-Meteo: no key, no account. Coordinates are rounded to about 1 km.
 enum WeatherService {
     private struct Forecast: Decodable {
-        struct Hourly: Decodable { let time: [Double]; let temperature_2m: [Double?]; let weather_code: [Int?]; let is_day: [Int?] }
+        struct Hourly: Decodable { let time: [Double]; let temperature_2m: [Double?]; let weather_code: [Int?]; let is_day: [Int?]; let apparent_temperature: [Double?]; let wind_speed_10m: [Double?] }
         struct Daily: Decodable { let time: [Double]; let temperature_2m_max: [Double?]; let temperature_2m_min: [Double?]; let weather_code: [Int?]; let sunrise: [Double?]; let sunset: [Double?] }
         let timezone: String
         let hourly: Hourly
@@ -101,18 +103,20 @@ enum WeatherService {
         c.queryItems = [
             .init(name: "latitude", value: rounded(place.latitude)),
             .init(name: "longitude", value: rounded(place.longitude)),
-            .init(name: "hourly", value: "temperature_2m,weather_code,is_day"),
+            .init(name: "hourly", value: "temperature_2m,weather_code,is_day,apparent_temperature,wind_speed_10m"),
             .init(name: "daily", value: "temperature_2m_max,temperature_2m_min,weather_code,sunrise,sunset"),
             // a week and 1 day: a forecast saved before midnight still has 7 days after it
             .init(name: "forecast_days", value: "8"),
             .init(name: "timezone", value: "auto"),
             .init(name: "timeformat", value: "unixtime"),
-            .init(name: "temperature_unit", value: Locale.current.measurementSystem == .us ? "fahrenheit" : "celsius"),
+            .init(name: "temperature_unit", value: Weather.imperial ? "fahrenheit" : "celsius"),
+            .init(name: "wind_speed_unit", value: Weather.imperial ? "mph" : "ms"),
         ]
         let f: Forecast = try await get(c.url!)
         let hours = f.hourly.time.indices.compactMap { i -> Weather.Hour? in
             guard let t = f.hourly.temperature_2m[i], let code = f.hourly.weather_code[i] else { return nil }
-            return .init(date: Date(timeIntervalSince1970: f.hourly.time[i]), temp: t, sky: Sky(code: code), day: f.hourly.is_day[i] != 0)
+            return .init(date: Date(timeIntervalSince1970: f.hourly.time[i]), temp: t, sky: Sky(code: code), day: f.hourly.is_day[i] != 0,
+                         feels: f.hourly.apparent_temperature[i], wind: f.hourly.wind_speed_10m[i])
         }
         let days = f.daily.time.indices.compactMap { i -> Weather.Day? in
             guard let lo = f.daily.temperature_2m_min[i], let hi = f.daily.temperature_2m_max[i], let code = f.daily.weather_code[i] else { return nil }

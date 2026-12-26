@@ -25,6 +25,22 @@ struct AlarmSetting: Codable, Equatable {
         }.min()
     }
 
+    /// "Пн–Пт", "Сб, Вс", "Каждый день"; empty when it rings once.
+    var dayNames: String {
+        // from Monday on
+        let order = [2, 3, 4, 5, 6, 7, 1], names = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+        if order.allSatisfy(days.contains) { return "Каждый день" }
+        var parts: [String] = [], i = 0
+        while i < 7 {
+            guard days.contains(order[i]) else { i += 1; continue }
+            var end = i
+            while end < 6, days.contains(order[end + 1]) { end += 1 }
+            if end - i >= 2 { parts.append(names[i] + "–" + names[end]) } else { parts += names[i...end] }
+            i = end + 1
+        }
+        return parts.joined(separator: ", ")
+    }
+
     static func nextTime(hour: Int, minute: Int, after now: Date, calendar: Calendar = .current) -> Date? {
         calendar.nextDate(after: now, matching: DateComponents(hour: hour, minute: minute), matchingPolicy: .nextTime)
     }

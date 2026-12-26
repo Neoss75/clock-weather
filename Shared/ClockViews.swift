@@ -14,12 +14,16 @@ struct BigTime: View {
             let size = min(g.size.width / m.face.ratio, g.size.height / 0.74)
             ZStack {
                 if let line, mode == .fullColor { outline(line, size, g.size) }
-                digits(size, g.size).foregroundStyle(m.ink.color.opacity(m.solid)).widgetAccentable()
+                digits(size, g.size).foregroundStyle(paint).widgetAccentable()
             }
             .modifier(DigitShadow(shade: mode == .fullColor ? m.shade : .none))
             .frame(width: g.size.width, height: g.size.height)
         }
         .animation(.easeInOut(duration: 0.6), value: m.step)
+    }
+
+    private var paint: LinearGradient {
+        LinearGradient(colors: m.ink.shades.map { $0.opacity(m.solid) }, startPoint: UnitPoint(x: 0.5, y: 0.2), endPoint: UnitPoint(x: 0.5, y: 0.8))
     }
 
     private var line: Color? {
@@ -69,27 +73,13 @@ private struct DigitShadow: ViewModifier {
     }
 }
 
-struct AlarmLabel: View {
-    let date: Date?
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: date == nil ? "bell.slash" : "alarm.fill").font(.system(size: 12))
-            if let date { Text(ClockModel.clock(date)).font(.system(size: 13, weight: .semibold)) }
-        }
-        .foregroundStyle(date == nil ? soft : .white)
-        .fixedSize()
-        .accessibilityElement()
-        .accessibilityLabel(date.map { "Будильник на " + ClockModel.clock($0) } ?? "Будильник выключен")
-    }
-}
-
 /// The whole widget without its ground. The margins are its own, so that rain can fall from edge to edge.
 struct ClockWidgetView: View {
     let m: ClockModel
     let family: WidgetFamily
 
     private var temp: String { m.hour.map { degrees($0.temp) } ?? "—" }
+    private var range: String? { m.showsRange ? m.today.map { "↑" + degrees($0.high) + "  ↓" + degrees($0.low) } : nil }
     /// The large widget lists the hours of the place, so there the word goes by them too.
     private var word: String { m.hour != nil ? m.words(zone: family == .systemLarge ? m.weather?.timeZone ?? .current : .current) : m.hasPlace ? "Нет данных" : "Где вы?" }
 
@@ -97,8 +87,9 @@ struct ClockWidgetView: View {
         ZStack {
             if m.hour != nil { Scenery(sky: m.sky, day: m.isDay, glow: m.sun?.glow ?? 0, step: m.step, family: family) }
             if m.hour != nil, m.sky.falls {
-                Falling(sky: m.sky, step: m.step, count: family == .systemLarge ? 48 : family == .systemMedium ? 24 : 12, color: .white.opacity(0.13), width: m.sky == .snow ? 5 : 2)
+                Falling(sky: m.sky, step: m.step, count: family == .systemLarge ? 48 : family == .systemMedium ? 24 : 12, color: .white.opacity(m.sky == .snow ? 0.13 : 0.2), width: m.sky == .snow ? 5 : 2, deep: true)
             }
+            if m.festive, Festive.isOn(m.date) { Festive(step: m.step, family: family, flakes: !(m.hour != nil && m.sky.falls)) }
             Group {
                 switch family {
                 case .systemSmall: small
@@ -114,7 +105,17 @@ struct ClockWidgetView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(temp).font(.system(size: 20, weight: .bold))
+                    HStack(spacing: 6) {
+                        Text(temp).font(.system(size: 20, weight: .bold))
+                        if m.showsRange, let d = m.today {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text("↑" + degrees(d.high))
+                                Text("↓" + degrees(d.low))
+                            }
+                            .font(.system(size: 10, weight: .medium))
+                        }
+                    }
+                    .frame(height: 24)
                     Text(word).font(.system(size: 13, weight: .semibold)).minimumScaleFactor(0.7)
                 }
                 .lineLimit(1)
@@ -123,7 +124,7 @@ struct ClockWidgetView: View {
                 WeatherFigure(sky: m.sky, day: m.isDay, step: m.step, height: 40, moon: m.moon, south: m.south)
             }
             BigTime(m: m)
-            if m.showsAlarm { AlarmLabel(date: m.alarm).frame(height: 16) }
+            BottomLine(m: m, family: family)
         }
     }
 
@@ -131,14 +132,17 @@ struct ClockWidgetView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
                 BigTime(m: m)
-                if m.showsAlarm { AlarmLabel(date: m.alarm).frame(height: 16) }
+                BottomLine(m: m, family: family)
             }
             // the figure, the temperature and the words with equal gaps between them
             VStack(spacing: 0) {
-                WeatherFigure(sky: m.sky, day: m.isDay, step: m.step, height: 44, moon: m.moon, south: m.south)
+                WeatherFigure(sky: m.sky, day: m.isDay, step: m.step, height: range == nil ? 44 : 38, moon: m.moon, south: m.south)
                 Spacer(minLength: 0)
                 Text(temp).font(.system(size: 32, weight: .semibold)).foregroundStyle(.white).contentTransition(.numericText())
                     .frame(height: 32)
+                if let range {
+                    Text(range).font(.system(size: 12, weight: .medium)).foregroundStyle(soft)
+                }
                 Spacer(minLength: 0)
                 VStack(spacing: 1) {
                     Text(word).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)

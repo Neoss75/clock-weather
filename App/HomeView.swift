@@ -15,7 +15,7 @@ struct HomeView: View {
             Form {
                 Section {
                     TimelineView(.everyMinute) { t in
-                        let m = ClockModel(date: t.date, weather: app.weather, alarm: app.settings.alarm.next(after: t.date), hasPlace: app.settings.place != nil)
+                        let m = ClockModel(date: t.date, weather: app.weather, alarm: app.settings.alarm.next(after: t.date), alarmDays: app.settings.alarm.dayNames, hasPlace: app.settings.place != nil)
                         ClockWidgetView(m: m, family: .systemMedium)
                             .frame(height: 158)
                             .background(Ground(m: m))
@@ -37,8 +37,9 @@ struct HomeView: View {
                 place
                 alarm
                 Section("Как поставить виджет") {
-                    Text("Удерживайте пустое место на экране «Домой», затем «Изменить» → «Добавить виджет» → «Часы-погода».")
-                    Text("Шрифт, цвет, прозрачность, обводка и тень часов: удерживайте виджет, затем «Изменить виджет». Там же можно убрать будильник.")
+                    Text("Удерживайте пустое место на экране «Домой», затем «Изменить» → «Добавить виджет» → «Часы-погода». Есть и виджеты для экрана блокировки: круглый, прямоугольный и строка над часами.")
+                    Text("Шрифт, цвет, прозрачность, обводка и тень часов: удерживайте виджет, затем «Изменить виджет». Там же максимум и минимум за день, нижняя строка (ветер, погода по часам, восход и закат), праздничный вид и будильник.")
+                    Text("Включённый будильник виден в виджете сам, выключенный не показывается.")
                 }
                 Section {
                     Link("Погода: Open-Meteo", destination: URL(string: "https://open-meteo.com/")!)

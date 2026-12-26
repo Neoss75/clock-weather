@@ -18,7 +18,7 @@ enum FaceChoice: String, AppEnum {
 }
 
 enum InkChoice: String, AppEnum {
-    case white, yellow, orange, coral, pink, lilac, sky, mint
+    case white, yellow, orange, coral, pink, lilac, sky, mint, gold, ice, sunset
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Цвет часов"
     static let caseDisplayRepresentations: [InkChoice: DisplayRepresentation] = [
@@ -30,6 +30,9 @@ enum InkChoice: String, AppEnum {
         .lilac: "Сиреневый",
         .sky: "Голубой",
         .mint: "Мятный",
+        .gold: "Золото (переход)",
+        .ice: "Лёд (переход)",
+        .sunset: "Закат (переход)",
     ]
 }
 
@@ -77,6 +80,18 @@ enum ShadeChoice: String, AppEnum {
     ]
 }
 
+enum LineChoice: String, AppEnum {
+    case none, feels, hours, sun
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Нижняя строка"
+    static let caseDisplayRepresentations: [LineChoice: DisplayRepresentation] = [
+        .none: "Нет",
+        .feels: "Ощущается и ветер",
+        .hours: "Погода по часам",
+        .sun: "Восход и закат",
+    ]
+}
+
 /// What "Edit Widget" shows.
 struct ClockOptions: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Часы и погода"
@@ -86,7 +101,10 @@ struct ClockOptions: WidgetConfigurationIntent {
     @Parameter(title: "Прозрачность часов", default: ClearChoice.none) var clear: ClearChoice
     @Parameter(title: "Обводка часов", default: EdgeChoice.none) var edge: EdgeChoice
     @Parameter(title: "Тень часов", default: ShadeChoice.none) var shade: ShadeChoice
+    @Parameter(title: "Максимум и минимум", default: false) var range: Bool
+    @Parameter(title: "Нижняя строка", default: LineChoice.none) var line: LineChoice
     @Parameter(title: "Будильник", default: true) var alarm: Bool
+    @Parameter(title: "Праздничный вид", default: true) var festive: Bool
 }
 
 struct ClockEntry: TimelineEntry {
@@ -116,9 +134,10 @@ struct ClockProvider: AppIntentTimelineProvider {
         let minute = Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now
         return (0..<count).map { i in
             let date = i == 0 ? now : minute.addingTimeInterval(Double(i) * 60)
-            return ClockEntry(date: date, model: ClockModel(date: date, weather: weather, alarm: s.alarm.next(after: date), hasPlace: s.place != nil,
+            return ClockEntry(date: date, model: ClockModel(date: date, weather: weather, alarm: s.alarm.next(after: date), alarmDays: s.alarm.dayNames, hasPlace: s.place != nil,
                                                             face: Face(rawValue: options.face.rawValue) ?? .thin, ink: Ink(rawValue: options.ink.rawValue) ?? .white, solid: options.clear.solid,
-                                                            edge: Edge(rawValue: options.edge.rawValue) ?? .none, shade: Shade(rawValue: options.shade.rawValue) ?? .none, showsAlarm: options.alarm))
+                                                            edge: Edge(rawValue: options.edge.rawValue) ?? .none, shade: Shade(rawValue: options.shade.rawValue) ?? .none, showsAlarm: options.alarm,
+                                                            showsRange: options.range, line: Line(rawValue: options.line.rawValue) ?? .none, festive: options.festive))
         }
     }
 }
@@ -129,12 +148,8 @@ struct ClockEntryView: View {
 
     var body: some View {
         switch family {
-        case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.model.hour.map { degrees($0.temp) + " " + entry.model.words() } ?? "Погода").font(.system(size: 15, weight: .semibold))
-                if entry.model.showsAlarm { AlarmLabel(date: entry.model.alarm) }
-            }
-            .containerBackground(.clear, for: .widget)
+        case .accessoryRectangular, .accessoryCircular, .accessoryInline:
+            LockView(m: entry.model, family: family).containerBackground(.clear, for: .widget)
         default:
             ClockWidgetView(m: entry.model, family: family)
                 .containerBackground(for: .widget) { Ground(m: entry.model) }
@@ -148,7 +163,7 @@ struct ClockWidget: Widget {
         AppIntentConfiguration(kind: "ClockWeather", intent: ClockOptions.self, provider: ClockProvider()) { ClockEntryView(entry: $0) }
             .configurationDisplayName("Часы и погода")
             .description("Крупные часы, живая погода и будильник.")
-            .supportedFamilies([.systemMedium, .systemSmall, .systemLarge, .accessoryRectangular])
+            .supportedFamilies([.systemMedium, .systemSmall, .systemLarge, .accessoryRectangular, .accessoryCircular, .accessoryInline])
             .contentMarginsDisabled()
     }
 }

@@ -10,10 +10,13 @@ struct Gallery: View {
         let start = Calendar.current.dateInterval(of: .hour, for: .now)!.start, midnight = Calendar.current.startOfDay(for: .now)
         let place = Place(name: "Пример, Страна", latitude: 0, longitude: 0)
         let w = Weather(place: place, loaded: .now, zone: TimeZone.current.identifier,
-                        hours: (0..<12).map { .init(date: start.addingTimeInterval(Double($0) * 3600), temp: Double($0) + first, sky: sky, day: day) },
+                        hours: (0..<12).map { .init(date: start.addingTimeInterval(Double($0) * 3600), temp: Double($0) + first, sky: sky, day: day, feels: Double($0) + first - 5, wind: 5) },
                         days: (0..<5).map { .init(date: midnight.addingTimeInterval(Double($0) * 86400), low: Double($0) - 12, high: Double($0) + 1, sky: Sky.allCases[$0]) })
         let date = Calendar.current.dateInterval(of: .minute, for: .now)!.start
-        return ClockModel(date: date, weather: w, alarm: Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: .now), hasPlace: true, face: face)
+        var m = ClockModel(date: date, weather: w, alarm: Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: .now), hasPlace: true, face: face)
+        // the lights have a page of their own
+        m.festive = false
+        return m
     }
 
     private func tinted(_ sky: Sky, day: Bool, ink: Ink, solid: Double, face: Face = .thin, edge: Edge = .none, shade: Shade = .none) -> ClockModel {
@@ -38,6 +41,22 @@ struct Gallery: View {
     private func moon(_ angle: Double, _ sky: Sky = .clear) -> ClockModel {
         var m = model(sky, day: false)
         m.moonAngle = angle
+        return m
+    }
+
+    private func with(_ m: ClockModel, days: Set<Int> = [], alarm: Bool = true, line: Line = .none, range: Bool = false, festive: Bool = false, ink: Ink = .white) -> ClockModel {
+        var m = m, a = AlarmSetting()
+        a.days = days
+        m.alarmDays = a.dayNames
+        if !alarm { m.alarm = nil }
+        m.line = line
+        m.showsRange = range
+        m.festive = festive
+        m.ink = ink
+        if line == .sun {
+            m.weather?.days[0].sunrise = Calendar.current.date(bySettingHour: 8, minute: 5, second: 0, of: .now)
+            m.weather?.days[0].sunset = Calendar.current.date(bySettingHour: 15, minute: 54, second: 0, of: .now)
+        }
         return m
     }
 
@@ -114,6 +133,34 @@ struct Gallery: View {
                 card(soon(.partly, .drizzle, day: false), .systemMedium, CGSize(width: 329, height: 155))
                 HStack(spacing: 8) { card(soon(.clear, .drizzle, day: false), .systemSmall); card(soon(.fog, .storm, day: true), .systemSmall) }
                 card(quiet(soon(.partly, .snow, day: true)), .systemMedium)
+            case 13: // rain
+                card(model(.rain, day: true), .systemMedium)
+                card(model(.drizzle, day: true), .systemMedium)
+                card(model(.storm, day: false), .systemMedium)
+                HStack(spacing: 8) { card(model(.rain, day: false), .systemSmall); card(model(.drizzle, day: false), .systemSmall) }
+            case 14: // the alarm: by days, once, off
+                card(with(model(.cloud, day: true), days: [2, 3, 4, 5, 6], line: .feels, range: true), .systemMedium)
+                card(with(model(.partly, day: true), days: [2, 3, 5, 7], line: .sun, range: true), .systemMedium, CGSize(width: 329, height: 155))
+                card(with(model(.fog, day: true), line: .hours), .systemMedium)
+                HStack(spacing: 8) {
+                    card(with(model(.cloud, day: false), days: [2, 3, 5, 7], line: .feels, range: true), .systemSmall)
+                    card(with(model(.snow, day: true), alarm: false, line: .feels, range: true), .systemSmall)
+                }
+            case 15: // the alarm is off; the lights; colours that change from top to bottom
+                card(with(model(.snow, day: true), alarm: false, line: .hours, range: true, festive: true, ink: .gold), .systemMedium)
+                card(with(model(.partly, day: false), days: [1, 7], festive: true, ink: .ice), .systemMedium)
+                card(with(model(.clear, day: false), alarm: false, line: .sun, festive: true, ink: .sunset), .systemMedium)
+                HStack(spacing: 8) {
+                    card(with(model(.clear, day: true), days: [1, 2, 3, 4, 5, 6, 7], festive: true, ink: .gold), .systemSmall)
+                    card(with(model(.cloud, day: false), alarm: false, line: .hours, festive: true, ink: .ice), .systemSmall)
+                }
+            case 16: // the large one with all of it, and the Lock Screen
+                card(with(model(.cloud, day: true), days: [2, 3, 4, 5, 6], line: .feels, range: true, festive: true), .systemLarge)
+                HStack(spacing: 24) {
+                    LockView(m: soon(.cloud, .snow, day: true), family: .accessoryCircular).frame(width: 72, height: 72)
+                    LockView(m: with(soon(.cloud, .snow, day: true), days: [2, 3, 4, 5, 6]), family: .accessoryRectangular).frame(width: 170, height: 72, alignment: .leading)
+                }
+                LockView(m: soon(.cloud, .snow, day: true), family: .accessoryInline)
             default: card(model(.rain, day: true), .systemLarge)
             }
         }
