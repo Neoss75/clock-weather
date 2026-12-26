@@ -65,17 +65,6 @@ struct Beams: Shape {
     }
 }
 
-/// A flash of lightning from the top to the bottom of its frame.
-struct Lightning: Shape {
-    func path(in r: CGRect) -> Path {
-        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height) }
-        var p = Path()
-        p.addLines([at(0.62, 0), at(0.42, 0.24), at(0.58, 0.3), at(0.3, 0.58), at(0.47, 0.64), at(0.2, 1)])
-        p.addLines([at(0.58, 0.3), at(0.8, 0.46), at(0.74, 0.54), at(0.95, 0.72)])
-        return p
-    }
-}
-
 struct Scenery: View {
     var sky: Sky
     var day: Bool
@@ -102,8 +91,7 @@ struct Scenery: View {
                 case .fog:
                     fog(s)
                 case .storm:
-                    clouds(s, 0.05)
-                    lightning(s)
+                    StormSky(step: step, family: family)
                 case .drizzle, .rain, .snow:
                     clouds(s, 0.05)
                 }
@@ -190,18 +178,6 @@ struct Scenery: View {
                 .frame(width: s.width * 1.1, height: s.height / CGFloat(n) * 1.15)
                 .position(x: s.width * (i.isMultiple(of: 2) ? 0.36 : 0.64) + to * 22, y: s.height * (CGFloat(i) + 0.5) / CGFloat(n))
         }
-    }
-
-    private func lightning(_ s: CGSize) -> some View {
-        let h = min(s.height, 170) * 0.86, small = family == .systemSmall
-        // in the small widget the words are at the top left: the flash keeps to the right of them
-        let places: [CGFloat] = small ? [0.62, 0.7] : [0.3, 0.55, 0.14, 0.42]
-        return Lightning()
-            .stroke(Color.sun.opacity(0.42), style: StrokeStyle(lineWidth: small ? 2 : 2.5, lineCap: .round, lineJoin: .round))
-            .frame(width: h * (small ? 0.3 : 0.5), height: h)
-            .position(x: s.width * places[abs(step) % places.count], y: h / 2)
-            .id(step)
-            .transition(.opacity)
     }
 }
 

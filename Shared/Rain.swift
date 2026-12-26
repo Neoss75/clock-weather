@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 /// Evenly strewn random numbers, the same for the same seed.
-private struct Dice {
+struct Dice {
     var x: UInt64
     init(_ seed: Int) { x = UInt64(truncatingIfNeeded: seed &* 7919 &+ 17) }
     mutating func roll() -> CGFloat {

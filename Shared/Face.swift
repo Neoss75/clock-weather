@@ -164,8 +164,8 @@ extension Sky {
         case (.rain, false): (0x0A1D2B, 0x163A50)
         case (.snow, true): (0x3C5FA3, 0x4E74B8)
         case (.snow, false): (0x19264F, 0x344A84)
-        case (.storm, true): (0x2B2A5E, 0x474A8C)
-        case (.storm, false): (0x141331, 0x2D2D5E)
+        case (.storm, true): (0x2C3550, 0x4C5A7C)
+        case (.storm, false): (0x10131F, 0x2B3350)
         }
     }
 }

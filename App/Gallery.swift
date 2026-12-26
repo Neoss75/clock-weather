@@ -60,6 +60,12 @@ struct Gallery: View {
         return m
     }
 
+    private func later(_ m: ClockModel, _ minutes: Double) -> ClockModel {
+        var m = m
+        m.date += minutes * 60
+        return m
+    }
+
     private func quiet(_ m: ClockModel) -> ClockModel {
         var m = m
         m.showsAlarm = false
@@ -161,6 +167,13 @@ struct Gallery: View {
                     LockView(m: with(soon(.cloud, .snow, day: true), days: [2, 3, 4, 5, 6]), family: .accessoryRectangular).frame(width: 170, height: 72, alignment: .leading)
                 }
                 LockView(m: soon(.cloud, .snow, day: true), family: .accessoryInline)
+            case 17: // thunder: another flash each minute
+                card(later(model(.storm, day: true), 1), .systemMedium)
+                card(later(model(.storm, day: false), 2), .systemMedium)
+                HStack(spacing: 8) { card(later(model(.storm, day: true), 3), .systemSmall); card(later(model(.storm, day: false), 4), .systemSmall) }
+            case 18:
+                card(later(model(.storm, day: true), 3), .systemLarge)
+                card(later(model(.storm, day: false), 5), .systemMedium)
             default: card(model(.rain, day: true), .systemLarge)
             }
         }
