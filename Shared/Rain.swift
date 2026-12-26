@@ -169,3 +169,50 @@ struct WetGlass: View {
         .transition(.opacity)
     }
 }
+
+private struct Flakes: Shape {
+    var spots: [Spot]
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        for s in spots { p.addEllipse(in: CGRect(x: s.x - s.q, y: s.y - s.q, width: s.q * 2, height: s.q * 2)) }
+        return p
+    }
+}
+
+/// Snow in depth: far flakes are dust, near ones large and out of focus. Each minute new ones come down, the near ones faster.
+struct Snowfall: View {
+    var step: Int
+    var family: WidgetFamily
+
+    var body: some View {
+        GeometryReader { g in
+            let s = g.size, count = family == .systemLarge ? 60 : family == .systemMedium ? 30 : 16, seed = step % 1000 * 3
+            // nothing bright comes to rest among small words, where it would look like a dot of theirs
+            let free = Scenery.words(family, s)
+            let far = Spot.strewn(count * 3, seed, 1.1, s, free: []).map { Spot(x: $0.x, y: $0.y, q: 0.7) }
+            let middle = Spot.strewn(count * 2, seed + 1, 2.1, s, free: free)
+            let near = Spot.strewn(max(4, count / 4), seed + 2, 1.2, s, free: free)
+            ZStack {
+                sheet(2) { Flakes(spots: far).fill(.white.opacity(0.3)) }
+                sheet(1.7) { Flakes(spots: middle).fill(.white.opacity(0.5)) }
+                sheet(1.3) {
+                    ForEach(0..<near.count, id: \.self) { i in
+                        let d: CGFloat = 9 + CGFloat(i % 4) * 2.5
+                        Circle().fill(RadialGradient(colors: [.white.opacity(0.5), .white.opacity(0.32), .white.opacity(0)], center: .center, startRadius: 0, endRadius: d / 2))
+                            .frame(width: d, height: d).position(x: near[i].x, y: near[i].y)
+                    }
+                }
+            }
+            .frame(width: s.width, height: s.height)
+        }
+        .clipped()
+        .accessibilityHidden(true)
+    }
+
+    private func sheet<V: View>(_ seconds: Double, @ViewBuilder _ flakes: () -> V) -> some View {
+        ZStack {
+            ZStack { flakes() }.id(step).transition(.push(from: .top))
+        }
+        .animation(.linear(duration: seconds), value: step)
+    }
+}

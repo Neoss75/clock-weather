@@ -92,7 +92,8 @@ struct StormSky: View {
             let places: [CGFloat] = small ? [0.6, 0.66, 0.57] : [0.32, 0.58, 0.16, 0.45, 0.64]
             let k = abs(step), x: CGFloat = s.width * places[k % places.count]
             ZStack {
-                clouds(s, h)
+                CloudSheet(size: s, shift: step.isMultiple(of: 2) ? 8 : -8)
+                LinearGradient(colors: [.black.opacity(0.42), .black.opacity(0)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: h * 0.75 / max(s.height, 1)))
                 ZStack {
                     // the cloud lit from within
                     EllipticalGradient(colors: [Self.glow.opacity(0.5), Self.glow.opacity(0.16), Self.glow.opacity(0)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
@@ -131,17 +132,6 @@ struct StormSky: View {
 
     private func line(_ b: Bolt, _ arms: Bool, _ width: CGFloat, _ opacity: Double) -> some View {
         BoltLines(bolt: b, arms: arms).stroke(Self.glow.opacity(opacity), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
-    }
-
-    /// Heavy dark clouds along the upper edge, over each other.
-    private func clouds(_ s: CGSize, _ h: CGFloat) -> some View {
-        let side: CGFloat = step.isMultiple(of: 2) ? 1 : -1
-        let all: [(CGFloat, CGFloat, CGFloat)] = [(0.02, 0.02, 0.62), (0.3, -0.06, 0.7), (0.62, 0.0, 0.66), (0.95, -0.02, 0.72), (0.46, 0.08, 0.46), (0.8, 0.1, 0.42)]
-        return ForEach(0..<all.count, id: \.self) { i in
-            Image(systemName: "cloud.fill").resizable().scaledToFit().frame(height: h * all[i].2)
-                .foregroundStyle(LinearGradient(colors: [.black.opacity(0.3), .black.opacity(0.1)], startPoint: .top, endPoint: .bottom))
-                .position(x: s.width * all[i].0 + (i.isMultiple(of: 2) ? side : -side) * 6, y: h * all[i].1)
-        }
     }
 }
 

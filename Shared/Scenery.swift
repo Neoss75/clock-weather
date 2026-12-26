@@ -1,7 +1,8 @@
 import SwiftUI
 import WidgetKit
 
-// What lies behind the digits: stars and moonlight, sunbeams, clouds, fog, lightning. Rain and snow are in Motion.swift.
+// What lies behind the digits: stars and moonlight, sunbeams, clouds, fog. The pictures are drawn by scripts/textures.py.
+// Lightning is in Storm.swift, drops on the glass and snow in Rain.swift, falling rain in Motion.swift.
 // It moves once a minute, like the rest (see the top of Motion.swift). All of it is pale: the words over it must read.
 
 /// Points strewn evenly, the same for the same seed. Drawn as lines of no length with round ends.
@@ -32,39 +33,6 @@ struct Stars: Shape {
     }
 }
 
-/// A star with 4 points.
-struct Sparkle: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        let c = CGPoint(x: r.midX, y: r.midY)
-        p.move(to: CGPoint(x: r.midX, y: r.minY))
-        for q in [CGPoint(x: r.maxX, y: r.midY), CGPoint(x: r.midX, y: r.maxY), CGPoint(x: r.minX, y: r.midY), CGPoint(x: r.midX, y: r.minY)] {
-            p.addQuadCurve(to: q, control: c)
-        }
-        return p
-    }
-}
-
-/// Beams from one point. The angles leave out the words right below the sun.
-struct Beams: Shape {
-    var from: CGPoint
-    /// Direction and width in degrees, clockwise from 3 o'clock.
-    static let beams: [(Double, Double)] = [(116, 5), (127, 8), (141, 6), (152, 10), (166, 5), (176, 7), (189, 5)]
-
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        let far = (r.width + r.height) * 1.2
-        for (angle, width) in Self.beams {
-            p.move(to: from)
-            for a in [angle - width / 2, angle + width / 2] {
-                p.addLine(to: CGPoint(x: from.x + far * cos(a * .pi / 180), y: from.y + far * sin(a * .pi / 180)))
-            }
-            p.closeSubpath()
-        }
-        return p
-    }
-}
-
 struct Scenery: View {
     var sky: Sky
     var day: Bool
@@ -85,18 +53,18 @@ struct Scenery: View {
                     if day { sun(s, 1) } else { night(s, 1).opacity(1 - glow) }
                 case .partly:
                     if day { sun(s, 0.6) } else { night(s, 0.6).opacity(1 - glow) }
-                    clouds(s, 0.07)
+                    heaps(s)
                 case .cloud:
-                    clouds(s, 0.09)
+                    sheet(s, day ? 0.85 : 0.5)
                 case .fog:
                     fog(s)
                 case .storm:
                     StormSky(step: step, family: family)
                 case .drizzle, .rain, .snow:
-                    clouds(s, 0.05)
+                    sheet(s, day ? 0.75 : 0.45)
                 }
                 if sky.falls, sky != .snow {
-                    WetGlass(step: step, light: sky == .drizzle, family: family, free: words(s))
+                    WetGlass(step: step, light: sky == .drizzle, family: family, free: Self.words(family, s))
                 }
             }
             .frame(width: s.width, height: s.height)
@@ -114,9 +82,11 @@ struct Scenery: View {
     private func sun(_ s: CGSize, _ power: Double) -> some View {
         let c = light(s), u = UnitPoint(x: c.x / max(s.width, 1), y: c.y / max(s.height, 1))
         return ZStack {
-            Beams(from: c)
-                .fill(RadialGradient(colors: [Color.beam.opacity(0.34 * power), Color.beam.opacity(0.14 * power), Color.beam.opacity(0)], center: u, startRadius: 16, endRadius: s.width * 0.95))
-                .rotationEffect(.degrees(Double(side) * 3), anchor: u)
+            Image("beams").renderingMode(.template).resizable()
+                .frame(width: s.width * 2.1, height: s.width * 2.1)
+                .foregroundStyle(Color.beam.opacity(0.75 * power))
+                .rotationEffect(.degrees(Double(side) * 3))
+                .position(c)
             RadialGradient(colors: [Color.beam.opacity(0.4 * power), Color.beam.opacity(0)], center: u, startRadius: 8, endRadius: even ? 58 : 50)
         }
     }
@@ -124,21 +94,21 @@ struct Scenery: View {
     private func night(_ s: CGSize, _ power: Double) -> some View {
         let c = light(s), u = UnitPoint(x: c.x / max(s.width, 1), y: c.y / max(s.height, 1))
         let count = Int(Double(family == .systemLarge ? 60 : family == .systemMedium ? 34 : 14) * power)
-        let free = words(s)
+        let free = Self.words(family, s)
         // 2 lots of stars: while one grows bright the other fades
         return ZStack {
             Stars(count: count, seed: 3, free: free).stroke(.white.opacity(even ? 0.85 : 0.3), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
             Stars(count: count, seed: 8, free: free).stroke(.white.opacity(even ? 0.25 : 0.7), style: StrokeStyle(lineWidth: 1.9, lineCap: .round))
             ForEach(Array(sparkles(s).enumerated()), id: \.offset) { i, p in
                 let bright = even == i.isMultiple(of: 2)
-                Sparkle().fill(.white.opacity(bright ? 0.95 : 0.4)).frame(width: 9, height: 9).scaleEffect(bright ? 1 : 0.6).position(p)
+                Circle().fill(RadialGradient(colors: [.white, .white.opacity(0.3), .white.opacity(0)], center: .center, startRadius: 0.6, endRadius: 4.5)).frame(width: 9, height: 9).opacity(bright ? 1 : 0.5).scaleEffect(bright ? 1 : 0.6).position(p)
             }
             RadialGradient(colors: [Color.beam.opacity(0.22 * power), Color.beam.opacity(0)], center: u, startRadius: 10, endRadius: 52)
         }
     }
 
     /// Where small words stand: no star may look like a dot of theirs.
-    private func words(_ s: CGSize) -> [CGRect] {
+    static func words(_ family: WidgetFamily, _ s: CGSize) -> [CGRect] {
         switch family {
         case .systemSmall:
             [CGRect(x: 0, y: 0, width: s.width - 78, height: 58), CGRect(x: 0, y: s.height - 38, width: s.width, height: 38)]
@@ -156,28 +126,45 @@ struct Scenery: View {
             : [CGPoint(x: 26, y: 17), CGPoint(x: s.width * 0.4, y: 13), CGPoint(x: s.width - 104, y: 24), CGPoint(x: s.width - 17, y: 60)]
     }
 
-    private func clouds(_ s: CGSize, _ opacity: Double) -> some View {
-        let h = min(s.height, 190)
+    /// Separate clouds, clear of the small words.
+    private func heaps(_ s: CGSize) -> some View {
+        let h: CGFloat = min(s.height, 176), small = family == .systemSmall, power = day ? 1.0 : 0.55
         return ZStack {
-            cloud(h * 0.8, opacity).position(x: s.width * 0.2 + side * 9, y: h * 0.72)
-            cloud(h * 0.55, opacity * 0.9).position(x: s.width * 0.62 - side * 12, y: h * 0.26)
-            if family == .systemLarge { cloud(h, opacity * 0.8).position(x: s.width * 0.7 + side * 10, y: s.height * 0.74) }
+            heap("cumulus2", h * (small ? 1.0 : 1.2)).opacity(0.38 * power).position(x: s.width * (small ? 0.45 : 0.27) + side * 7, y: h * (small ? 0.56 : 0.5))
+            if !small { heap("cumulus", h * 0.85).opacity(0.3 * power).position(x: s.width * 0.67 - side * 9, y: h * 0.24) }
+            if family == .systemLarge { heap("cumulus2", h * 1.3).opacity(0.17 * power).position(x: s.width * 0.6 + side * 9, y: s.height * 0.76) }
         }
     }
 
-    private func cloud(_ height: CGFloat, _ opacity: Double) -> some View {
-        Image(systemName: "cloud.fill").resizable().scaledToFit().frame(height: height).foregroundStyle(.white.opacity(opacity))
+    private func heap(_ name: String, _ width: CGFloat) -> some View {
+        Image(name).resizable().scaledToFit().frame(width: width).colorMultiply(day ? .white : Color(hex: 0x9FB0DC))
     }
 
+    /// A closed sheet of clouds, thicker at the top.
+    private func sheet(_ s: CGSize, _ power: Double) -> some View {
+        CloudSheet(size: s, shift: side * 8)
+            .opacity(power)
+            .mask(LinearGradient(colors: [.black, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom))
+    }
+
+    /// 2 banks of fog that pass each other.
     private func fog(_ s: CGSize) -> some View {
-        let n = family == .systemLarge ? 7 : 4
-        return ForEach(0..<n, id: \.self) { i in
-            let to: CGFloat = i.isMultiple(of: 2) ? side : -side
-            // an oval that fades to nothing on all sides: a bank of fog has no edge
-            EllipticalGradient(colors: [.white.opacity(0.2), .white.opacity(0.09), .white.opacity(0)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
-                .frame(width: s.width * 1.1, height: s.height / CGFloat(n) * 1.15)
-                .position(x: s.width * (i.isMultiple(of: 2) ? 0.36 : 0.64) + to * 22, y: s.height * (CGFloat(i) + 0.5) / CGFloat(n))
+        ZStack {
+            Image("fog").resizable().frame(width: s.width * 1.35, height: s.height * 1.1).opacity(day ? 0.42 : 0.26).position(x: s.width / 2 + side * 24, y: s.height / 2)
+            Image("fog").resizable().frame(width: s.width * 1.5, height: s.height * 1.2).scaleEffect(x: -1, y: -1).opacity(day ? 0.28 : 0.18).position(x: s.width / 2 - side * 30, y: s.height / 2)
         }
+    }
+}
+
+struct CloudSheet: View {
+    var size: CGSize
+    var shift: CGFloat
+
+    var body: some View {
+        Image("overcast").resizable().scaledToFill()
+            .frame(width: size.width + 24, height: size.height)
+            .clipped()
+            .position(x: size.width / 2 + shift, y: size.height / 2)
     }
 }
 

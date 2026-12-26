@@ -77,28 +77,13 @@ struct MoonDisc: View {
     var south: Bool
     var size: CGFloat
 
-    /// The dark seas: x, y and size, in parts of the disc.
-    private static let seas: [(CGFloat, CGFloat, CGFloat)] = [(0.36, 0.32, 0.26), (0.62, 0.36, 0.18), (0.3, 0.6, 0.2), (0.66, 0.66, 0.13), (0.52, 0.8, 0.09)]
-
     var body: some View {
         ZStack {
-            Circle().fill(.white.opacity(0.13))
-            // so that a new moon is not a hole in the sky
-            Circle().strokeBorder(.white.opacity(0.25), lineWidth: 0.8)
-            ZStack {
-                Color.moon
-                ForEach(0..<Self.seas.count, id: \.self) { i in
-                    let s = Self.seas[i]
-                    Circle().fill(Color(hex: 0xB98F45).opacity(0.42)).frame(width: size * s.2, height: size * s.2).position(x: size * s.0, y: size * s.1)
-                }
-            }
-            .clipShape(MoonLight(angle: angle))
+            // the dark side, in the pale light of the earth: a new moon is not a hole in the sky
+            Image("moon").resizable().opacity(0.17)
+            Image("moon").resizable().clipShape(MoonLight(angle: angle))
         }
         .frame(width: size, height: size)
         .rotationEffect(.degrees(south ? 180 : 0))
     }
-}
-
-extension Color {
-    static let moon = Color(hex: 0xFFE3A0)
 }

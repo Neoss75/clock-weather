@@ -87,7 +87,11 @@ struct ClockWidgetView: View {
         ZStack {
             if m.hour != nil { Scenery(sky: m.sky, day: m.isDay, glow: m.sun?.glow ?? 0, step: m.step, family: family) }
             if m.hour != nil, m.sky.falls {
-                Falling(sky: m.sky, step: m.step, count: family == .systemLarge ? 48 : family == .systemMedium ? 24 : 12, color: .white.opacity(m.sky == .snow ? 0.13 : 0.2), width: m.sky == .snow ? 5 : 2, deep: true)
+                if m.sky == .snow {
+                    Snowfall(step: m.step, family: family)
+                } else {
+                    Falling(sky: m.sky, step: m.step, count: family == .systemLarge ? 48 : family == .systemMedium ? 24 : 12, color: .white.opacity(0.2), width: 2, deep: true)
+                }
             }
             if m.festive, Festive.isOn(m.date) { Festive(step: m.step, family: family, flakes: !(m.hour != nil && m.sky.falls)) }
             Group {

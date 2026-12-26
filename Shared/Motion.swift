@@ -3,26 +3,21 @@ import SwiftUI
 // WidgetKit plays no endless animation. It animates the way from one entry to the next, for 2 seconds at most.
 // The entries are a minute apart, so the weather moves once a minute, together with the clock.
 
-/// A sheet of drops or flakes, the same for the same seed.
+/// Flakes under the small cloud, the same for the same seed.
 struct Drops: Shape {
-    var snow: Bool
     var count: Int
     var seed: Int
 
     func path(in r: CGRect) -> Path {
-        var p = Path(), x = UInt64(truncatingIfNeeded: seed &* 7919 &+ 17)
-        func next() -> CGFloat {
-            x = x &* 6364136223846793005 &+ 1442695040888963407
-            return CGFloat(x >> 40) / CGFloat(1 << 24)
-        }
+        var p = Path(), dice = Dice(seed)
         guard r.width > 0, r.height > 0 else { return p }
         let cols = max(2, Int((CGFloat(count) * r.width / r.height).squareRoot().rounded())), rows = max(1, (count + cols - 1) / cols)
-        let w = r.width / CGFloat(cols), h = r.height / CGFloat(rows), length = min(h * 0.5, 12)
+        let w: CGFloat = r.width / CGFloat(cols), h: CGFloat = r.height / CGFloat(rows)
         for row in 0..<rows {
             for col in 0..<cols {
-                let a = CGPoint(x: r.minX + (CGFloat(col) + 0.3 + next() * 0.4) * w, y: r.minY + (CGFloat(row) + 0.1 + next() * 0.35) * h)
+                let a = CGPoint(x: r.minX + (CGFloat(col) + 0.3 + dice.roll() * 0.4) * w, y: r.minY + (CGFloat(row) + 0.1 + dice.roll() * 0.5) * h)
                 p.move(to: a)
-                p.addLine(to: snow ? CGPoint(x: a.x + 0.01, y: a.y) : CGPoint(x: a.x - length * 0.25, y: a.y + length))
+                p.addLine(to: CGPoint(x: a.x + 0.01, y: a.y))
             }
         }
         return p
@@ -44,7 +39,7 @@ struct Falling: View {
             if sky == .snow {
                 // the ZStack holds the old sheet while it goes and the new one while it comes
                 ZStack {
-                    Drops(snow: true, count: count, seed: step % 1000)
+                    Drops(count: count, seed: step % 1000)
                         .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
                         .id(step)
                         .transition(.push(from: .top))
@@ -99,7 +94,7 @@ struct WeatherFigure: View {
                 light(height * 0.62).offset(x: height * 0.32, y: -height * 0.18)
                 cloud(height * 0.66).offset(y: height * 0.14)
             case .cloud:
-                cloud(height * 0.5, opacity: 0.55).offset(x: height * 0.3 - side * height * 0.12, y: -height * 0.2)
+                cloud(height * 0.5, tone: 0x9AA6BA).offset(x: height * 0.3 - side * height * 0.12, y: -height * 0.2)
                 cloud(height * 0.76).offset(y: height * 0.08)
             case .fog:
                 cloud(height * 0.6).offset(y: -height * 0.16)
@@ -127,22 +122,35 @@ struct WeatherFigure: View {
 
     @ViewBuilder private func light(_ size: CGFloat) -> some View {
         if day {
-            Image(systemName: "sun.max.fill")
-                .resizable().scaledToFit()
-                .frame(width: size, height: size)
-                .foregroundStyle(Color.sun)
-                // 8 rays: 45 degrees look the same when the turn is over
-                .rotationEffect(.degrees(Double(step % 8000) * 45))
+            ZStack {
+                Circle().fill(RadialGradient(colors: [Color(hex: 0xFFD36B).opacity(0.75), Color(hex: 0xFFC145).opacity(0.25), Color(hex: 0xFFC145).opacity(0)], center: .center, startRadius: size * 0.26, endRadius: size * 0.68))
+                    .frame(width: size * 1.36, height: size * 1.36)
+                Image("beams").renderingMode(.template).resizable().foregroundStyle(Color(hex: 0xFFF1C4)).frame(width: size * 2.4, height: size * 2.4)
+                    .rotationEffect(.degrees(Double(step % 8000) * 20))
+                Circle().fill(RadialGradient(colors: [.white, Color(hex: 0xFFF6D2), Color(hex: 0xFFDC73)], center: .center, startRadius: size * 0.08, endRadius: size * 0.34))
+                    .frame(width: size * 0.64, height: size * 0.64)
+            }
         } else {
             MoonDisc(angle: moon, south: south, size: size * 0.9).rotationEffect(.degrees(Double(side) * 5))
         }
     }
 
-    private func cloud(_ size: CGFloat, opacity: Double = 1) -> some View {
-        Image(systemName: "cloud.fill")
-            .resizable().scaledToFit()
-            .frame(height: size)
-            .foregroundStyle(.white.opacity(opacity))
+    /// Grey when it brings rain, a little blue at night.
+    private var tone: UInt32 {
+        switch sky {
+        case .rain: 0xC2CBDA
+        case .storm: 0xA3ADC2
+        case .drizzle, .cloud: 0xE2E7F0
+        default: day ? 0xFFFFFF : 0xCBD4EE
+        }
+    }
+
+    private func cloud(_ size: CGFloat, tone other: UInt32? = nil) -> some View {
+        // the cloud fills about 0.8 x 0.6 of its picture
+        Image("cumulus")
+            .resizable()
+            .frame(width: size * 2.05, height: size * 1.367)
+            .colorMultiply(Color(hex: other ?? tone))
             .offset(x: side * height * 0.05)
     }
 }
