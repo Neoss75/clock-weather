@@ -47,7 +47,12 @@ struct Festive: View {
     }
 
     private func snowflakes(_ s: CGSize) -> some View {
-        let all: [(CGFloat, CGFloat, CGFloat)] = family == .systemSmall ? [(0.88, 0.62, 24), (0.62, 0.88, 16)] : [(0.07, 0.3, 18), (0.36, 0.9, 26), (0.52, 0.22, 16), (0.7, 0.6, 22), (0.22, 0.62, 14)]
+        // clear of the small words of each size
+        let all: [(CGFloat, CGFloat, CGFloat)] = switch family {
+        case .systemSmall: [(0.9, 0.62, 22)]
+        case .systemLarge: [(0.69, 0.2, 22), (0.06, 0.12, 16), (0.45, 0.69, 24), (0.56, 0.93, 18), (0.9, 0.93, 24)]
+        default: [(0.07, 0.3, 18), (0.52, 0.22, 16), (0.7, 0.62, 22), (0.22, 0.62, 14), (0.69, 0.24, 14)]
+        }
         return ForEach(0..<all.count, id: \.self) { i in
             Image(systemName: "snowflake").font(.system(size: all[i].2)).foregroundStyle(.white.opacity(0.2))
                 .rotationEffect(.degrees(Double((step + i) % 6000) * 30))

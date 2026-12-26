@@ -54,7 +54,7 @@ struct Falling: View {
                 ForEach(0..<sheets.count, id: \.self) { i in
                     let s = sheets[i]
                     ZStack {
-                        Streaks(count: s.count, seed: step % 1000 * 3 + i, length: s.length, width: s.width)
+                        Streaks(count: s.count, seed: step % 1000 * 3 + i, length: s.length, width: s.width, whole: !deep)
                             .fill(color.opacity(s.opacity))
                             .id(step)
                             .transition(.push(from: .top))
@@ -68,7 +68,7 @@ struct Falling: View {
 
     /// Far drops are small, pale and slow, near ones large and fast.
     private var sheets: [(count: Int, length: CGFloat, width: CGFloat, opacity: Double, seconds: Double)] {
-        if !deep { return [(count, width * 4, width * 1.5, 1, 2)] }
+        if !deep { return [(count, width * 3.2, width * 1.4, 1, 2)] }
         if sky == .drizzle { return [(count * 2, 6, 1, 0.9, 2), (count, 9, 1.4, 1, 1.7)] }
         return [(count * 2, 10, 1.1, 0.8, 2), (count, 18, 1.9, 1, 1.6), (max(2, count / 3), 30, 3, 1.1, 1.2)]
     }
