@@ -35,10 +35,11 @@ struct HomeView: View {
                     }
                 }
                 place
+                notes
                 alarm
                 Section("Как поставить виджет") {
                     Text("Удерживайте пустое место на экране «Домой», затем «Изменить» → «Добавить виджет» → «Часы-погода». Есть и виджеты для экрана блокировки: круглый, прямоугольный и строка над часами.")
-                    Text("Шрифт, цвет, прозрачность, обводка и тень часов: удерживайте виджет, затем «Изменить виджет». Там же максимум и минимум за день, нижняя строка (ветер, погода по часам, восход и закат), праздничный вид и будильник.")
+                    Text("Шрифт, цвет, прозрачность, обводка и тень часов: удерживайте виджет, затем «Изменить виджет». Там же максимум и минимум за день, нижняя строка (ветер, погода по часам, восход и закат, воздух и УФ), праздничный вид и будильник.")
                     Text("Включённый будильник виден в виджете сам, выключенный не показывается.")
                 }
                 Section {
@@ -56,8 +57,20 @@ struct HomeView: View {
     }
 
     private var place: some View {
-        Section("Город для погоды") {
-            LabeledContent("Сейчас", value: app.settings.place?.name ?? "не выбран")
+        Section {
+            if app.settings.places.isEmpty { LabeledContent("Сейчас", value: "не выбран") }
+            ForEach(app.settings.places, id: \.name) { p in
+                let main = p.name == app.settings.place?.name
+                Button { Task { await app.choose(p) } } label: {
+                    HStack {
+                        Text(p.name).foregroundStyle(Color.primary)
+                        Spacer()
+                        if main { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.sun) }
+                    }
+                }
+                .accessibilityAddTraits(main ? .isSelected : [])
+                .swipeActions { Button("Удалить", role: .destructive) { Task { await app.remove(p) } } }
+            }
             Button { Task { await app.locate() } } label: { Label(app.locating ? "Определяю…" : "Определить моё место", systemImage: "location.fill") }
                 .disabled(app.locating)
             TextField("Найти город", text: $query)
@@ -73,6 +86,26 @@ struct HomeView: View {
                     Task { await app.choose(p) }
                 }
             }
+        } header: {
+            Text("Города")
+        } footer: {
+            Text("Галочка отмечает главный город. Другой город для виджета: удерживайте виджет, «Изменить виджет», «Город». Удалить город: смахните его влево.")
+        }
+    }
+
+    private var notes: some View {
+        Section {
+            Toggle("За час до дождя или снега", isOn: Binding(get: { app.settings.rainNotes }, set: { on in app.settings.rain = on; Task { await app.notesChanged(on: on) } }))
+            Toggle("О морозной ночи", isOn: Binding(get: { app.settings.frostNotes }, set: { on in app.settings.frost = on; Task { await app.notesChanged(on: on) } }))
+            if app.settings.frostNotes {
+                Picker("Мороз от", selection: Binding(get: { app.settings.frostFrom }, set: { v in app.settings.frostLimit = v; Task { await app.notesChanged(on: true) } })) {
+                    ForEach([0, -5, -10, -15, -20, -25, -30], id: \.self) { Text(degrees(Double($0)) + "C").tag($0) }
+                }
+            }
+        } header: {
+            Text("Уведомления")
+        } footer: {
+            Text("Для главного города. О морозах — в 20:00, об осадках — с 7 до 22 часов. Прогноз обновляется, когда вы открываете приложение, и изредка в фоне, поэтому открывайте его хотя бы раз в день-два.")
         }
     }
 

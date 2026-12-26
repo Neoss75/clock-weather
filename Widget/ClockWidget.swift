@@ -81,7 +81,7 @@ enum ShadeChoice: String, AppEnum {
 }
 
 enum LineChoice: String, AppEnum {
-    case none, feels, hours, sun
+    case none, feels, hours, sun, air
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Нижняя строка"
     static let caseDisplayRepresentations: [LineChoice: DisplayRepresentation] = [
@@ -89,13 +89,30 @@ enum LineChoice: String, AppEnum {
         .feels: "Ощущается и ветер",
         .hours: "Погода по часам",
         .sun: "Восход и закат",
+        .air: "Воздух и УФ",
     ]
+}
+
+/// One of the cities saved in the app.
+struct CityChoice: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Город"
+    static let defaultQuery = CityQuery()
+    /// The full name.
+    let id: String
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(id)") }
+}
+
+struct CityQuery: EntityQuery {
+    func entities(for ids: [String]) async throws -> [CityChoice] { ids.map { CityChoice(id: $0) } }
+    func suggestedEntities() async throws -> [CityChoice] { Store.settings.places.map { CityChoice(id: $0.name) } }
 }
 
 /// What "Edit Widget" shows.
 struct ClockOptions: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Часы и погода"
 
+    /// Empty: the main city of the app.
+    @Parameter(title: "Город") var city: CityChoice?
     @Parameter(title: "Шрифт часов", default: .thin) var face: FaceChoice
     @Parameter(title: "Цвет часов", default: .white) var ink: InkChoice
     @Parameter(title: "Прозрачность часов", default: ClearChoice.none) var clear: ClearChoice
@@ -130,14 +147,16 @@ struct ClockProvider: AppIntentTimelineProvider {
     private func entries(_ options: ClockOptions, count: Int, maxAge: TimeInterval) async -> [ClockEntry] {
         let s = Store.settings, now = Date()
         var weather: Weather?
-        if let place = s.place { weather = await WeatherService.current(for: place, maxAge: maxAge) }
+        // a city that has been removed from the app gives way to the main one
+        let own = options.city.flatMap { c in s.places.first { $0.name == c.id } }, place = own ?? s.place
+        if let place { weather = await WeatherService.current(for: place, maxAge: maxAge) }
         let minute = Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now
         return (0..<count).map { i in
             let date = i == 0 ? now : minute.addingTimeInterval(Double(i) * 60)
-            return ClockEntry(date: date, model: ClockModel(date: date, weather: weather, alarm: s.alarm.next(after: date), alarmDays: s.alarm.dayNames, hasPlace: s.place != nil,
+            return ClockEntry(date: date, model: ClockModel(date: date, weather: weather, alarm: s.alarm.next(after: date), alarmDays: s.alarm.dayNames, hasPlace: place != nil,
                                                             face: Face(rawValue: options.face.rawValue) ?? .thin, ink: Ink(rawValue: options.ink.rawValue) ?? .white, solid: options.clear.solid,
                                                             edge: Edge(rawValue: options.edge.rawValue) ?? .none, shade: Shade(rawValue: options.shade.rawValue) ?? .none, showsAlarm: options.alarm,
-                                                            showsRange: options.range, line: Line(rawValue: options.line.rawValue) ?? .none, festive: options.festive))
+                                                            showsRange: options.range, line: Line(rawValue: options.line.rawValue) ?? .none, festive: options.festive, city: own?.short))
         }
     }
 }

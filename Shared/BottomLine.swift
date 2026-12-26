@@ -58,6 +58,7 @@ struct BottomLine: View {
         case .feels: feels(cut)
         case .hours: hours(5 - cut)
         case .sun: sun(cut)
+        case .air: air(cut)
         }
     }
 
@@ -80,6 +81,29 @@ struct BottomLine: View {
         HStack(spacing: 3) {
             Image(systemName: name).font(.system(size: 12)).foregroundStyle(soft)
             Text(text)
+        }
+    }
+
+    @ViewBuilder private func air(_ cut: Int) -> some View {
+        if let h = m.hour, h.air != nil || h.uv != nil {
+            HStack(spacing: 10) {
+                if let a = h.air { icon("aqi.medium", (cut == 0 ? "Воздух " : "") + Self.quality(a)) }
+                if let u = h.uv, cut < 2 || h.air == nil { icon("sun.max", "УФ \(Int(u.rounded()))") }
+            }
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(.white)
+        }
+    }
+
+    /// The words of the European index.
+    static func quality(_ v: Double) -> String {
+        switch v {
+        case ..<20: "хороший"
+        case ..<40: "нормальный"
+        case ..<60: "средний"
+        case ..<80: "плохой"
+        case ..<100: "очень плохой"
+        default: "опасный"
         }
     }
 

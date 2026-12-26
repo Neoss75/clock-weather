@@ -10,7 +10,7 @@ struct Gallery: View {
         let start = Calendar.current.dateInterval(of: .hour, for: .now)!.start, midnight = Calendar.current.startOfDay(for: .now)
         let place = Place(name: "Пример, Страна", latitude: 0, longitude: 0)
         let w = Weather(place: place, loaded: .now, zone: TimeZone.current.identifier,
-                        hours: (0..<12).map { .init(date: start.addingTimeInterval(Double($0) * 3600), temp: Double($0) + first, sky: sky, day: day, feels: Double($0) + first - 5, wind: 5) },
+                        hours: (0..<12).map { .init(date: start.addingTimeInterval(Double($0) * 3600), temp: Double($0) + first, sky: sky, day: day, feels: Double($0) + first - 5, wind: 5, uv: 3, air: 18) },
                         days: (0..<5).map { .init(date: midnight.addingTimeInterval(Double($0) * 86400), low: Double($0) - 12, high: Double($0) + 1, sky: Sky.allCases[$0]) })
         let date = Calendar.current.dateInterval(of: .minute, for: .now)!.start
         var m = ClockModel(date: date, weather: w, alarm: Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: .now), hasPlace: true, face: face)
@@ -63,6 +63,29 @@ struct Gallery: View {
     private func later(_ m: ClockModel, _ minutes: Double) -> ClockModel {
         var m = m
         m.date += minutes * 60
+        return m
+    }
+
+    private func bow(_ sky: Sky) -> ClockModel {
+        var m = model(sky, day: true, first: 14)
+        if var w = m.weather {
+            w.hours.insert(.init(date: w.hours[0].date.addingTimeInterval(-3600), temp: 13, sky: .rain, day: true), at: 0)
+            m.weather = w
+        }
+        return m
+    }
+
+    /// The next minute with a shooting star, or one later than that.
+    private func star(_ more: Int) -> ClockModel {
+        var m = model(.clear, day: false)
+        while !Meteor.falls(m.step) { m.date += 60 }
+        m.date += Double(more) * 420
+        return m
+    }
+
+    private func named(_ m: ClockModel) -> ClockModel {
+        var m = m
+        m.city = "Лондон"
         return m
     }
 
@@ -174,6 +197,14 @@ struct Gallery: View {
             case 18:
                 card(later(model(.storm, day: true), 3), .systemLarge)
                 card(later(model(.storm, day: false), 5), .systemMedium)
+            case 19: // a rainbow, a shooting star, a city of its own, the air
+                card(bow(.partly), .systemMedium)
+                card(star(0), .systemMedium)
+                card(named(with(model(.cloud, day: true), days: [2, 3, 4, 5, 6], line: .air)), .systemMedium)
+                HStack(spacing: 8) { card(bow(.clear), .systemSmall); card(named(star(1)), .systemSmall) }
+            case 20:
+                card(bow(.partly), .systemLarge)
+                card(named(with(model(.snow, day: false), alarm: false, line: .air, range: true)), .systemMedium)
             default: card(model(.rain, day: true), .systemLarge)
             }
         }

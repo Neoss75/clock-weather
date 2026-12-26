@@ -85,7 +85,7 @@ struct ClockWidgetView: View {
 
     var body: some View {
         ZStack {
-            if m.hour != nil { Scenery(sky: m.sky, day: m.isDay, glow: m.sun?.glow ?? 0, step: m.step, family: family) }
+            if m.hour != nil { Scenery(sky: m.sky, day: m.isDay, glow: m.sun?.glow ?? 0, step: m.step, family: family, rainbow: m.rainbow) }
             if m.hour != nil, m.sky.falls {
                 if m.sky == .snow {
                     Snowfall(step: m.step, family: family)
@@ -121,6 +121,7 @@ struct ClockWidgetView: View {
                     }
                     .frame(height: 24)
                     Text(word).font(.system(size: 13, weight: .semibold)).minimumScaleFactor(0.7)
+                    if let city = m.city { Text(city).font(.system(size: 12)).foregroundStyle(soft).minimumScaleFactor(0.7) }
                 }
                 .lineLimit(1)
                 .foregroundStyle(.white)
@@ -150,7 +151,7 @@ struct ClockWidgetView: View {
                 Spacer(minLength: 0)
                 VStack(spacing: 1) {
                     Text(word).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                    Text(ClockModel.say(m.date, "EE, d MMM").replacingOccurrences(of: ".", with: "")).font(.system(size: 13)).foregroundStyle(soft)
+                    Text(m.city ?? ClockModel.say(m.date, "EE, d MMM").replacingOccurrences(of: ".", with: "")).font(.system(size: 13)).foregroundStyle(soft)
                 }
             }
             .lineLimit(1)

@@ -46,7 +46,7 @@ enum Sky: String, Codable, CaseIterable {
 }
 
 struct Weather: Codable, Equatable {
-    struct Hour: Codable, Equatable { var date: Date; var temp: Double; var sky: Sky; var day: Bool; var feels: Double?; var wind: Double? }
+    struct Hour: Codable, Equatable { var date: Date; var temp: Double; var sky: Sky; var day: Bool; var feels: Double?; var wind: Double?; var uv: Double?; var air: Double? }
     /// No sunrise and sunset: a polar day or night, or a file saved before they were asked for.
     struct Day: Codable, Equatable { var date: Date; var low: Double; var high: Double; var sky: Sky; var sunrise: Date?; var sunset: Date? }
 
@@ -77,7 +77,7 @@ func degrees(_ v: Double) -> String {
 /// Open-Meteo: no key, no account. Coordinates are rounded to about 1 km.
 enum WeatherService {
     private struct Forecast: Decodable {
-        struct Hourly: Decodable { let time: [Double]; let temperature_2m: [Double?]; let weather_code: [Int?]; let is_day: [Int?]; let apparent_temperature: [Double?]; let wind_speed_10m: [Double?] }
+        struct Hourly: Decodable { let time: [Double]; let temperature_2m: [Double?]; let weather_code: [Int?]; let is_day: [Int?]; let apparent_temperature: [Double?]; let wind_speed_10m: [Double?]; let uv_index: [Double?] }
         struct Daily: Decodable { let time: [Double]; let temperature_2m_max: [Double?]; let temperature_2m_min: [Double?]; let weather_code: [Int?]; let sunrise: [Double?]; let sunset: [Double?] }
         let timezone: String
         let hourly: Hourly
@@ -91,10 +91,10 @@ enum WeatherService {
 
     /// The saved forecast while it is fresh, else a new one, else whatever is saved for this place.
     static func current(for place: Place, maxAge: TimeInterval = 25 * 60) async -> Weather? {
-        let saved = Store.weather.flatMap { $0.place == place ? $0 : nil }
+        let saved = Store.weather(for: place)
         if let saved, abs(saved.loaded.timeIntervalSinceNow) < maxAge { return saved }
         guard let fresh = try? await load(place) else { return saved }
-        Store.weather = fresh
+        Store.save(fresh)
         return fresh
     }
 
@@ -103,7 +103,7 @@ enum WeatherService {
         c.queryItems = [
             .init(name: "latitude", value: rounded(place.latitude)),
             .init(name: "longitude", value: rounded(place.longitude)),
-            .init(name: "hourly", value: "temperature_2m,weather_code,is_day,apparent_temperature,wind_speed_10m"),
+            .init(name: "hourly", value: "temperature_2m,weather_code,is_day,apparent_temperature,wind_speed_10m,uv_index"),
             .init(name: "daily", value: "temperature_2m_max,temperature_2m_min,weather_code,sunrise,sunset"),
             // a week and 1 day: a forecast saved before midnight still has 7 days after it
             .init(name: "forecast_days", value: "8"),
@@ -112,11 +112,14 @@ enum WeatherService {
             .init(name: "temperature_unit", value: Weather.imperial ? "fahrenheit" : "celsius"),
             .init(name: "wind_speed_unit", value: Weather.imperial ? "mph" : "ms"),
         ]
+        async let air = airQuality(place)
         let f: Forecast = try await get(c.url!)
+        let clean = await air
         let hours = f.hourly.time.indices.compactMap { i -> Weather.Hour? in
             guard let t = f.hourly.temperature_2m[i], let code = f.hourly.weather_code[i] else { return nil }
             return .init(date: Date(timeIntervalSince1970: f.hourly.time[i]), temp: t, sky: Sky(code: code), day: f.hourly.is_day[i] != 0,
-                         feels: f.hourly.apparent_temperature[i], wind: f.hourly.wind_speed_10m[i])
+                         feels: f.hourly.apparent_temperature[i], wind: f.hourly.wind_speed_10m[i],
+                         uv: f.hourly.uv_index[i], air: clean[f.hourly.time[i]])
         }
         let days = f.daily.time.indices.compactMap { i -> Weather.Day? in
             guard let lo = f.daily.temperature_2m_min[i], let hi = f.daily.temperature_2m_max[i], let code = f.daily.weather_code[i] else { return nil }
@@ -129,6 +132,19 @@ enum WeatherService {
             return day
         }
         return Weather(place: place, loaded: Date(), zone: f.timezone, hours: hours, days: days)
+    }
+
+    /// The European index by the hour. Without it the rest of the forecast is still good.
+    private static func airQuality(_ place: Place) async -> [Double: Double] {
+        struct Air: Decodable {
+            struct Hourly: Decodable { let time: [Double]; let european_aqi: [Double?] }
+            let hourly: Hourly
+        }
+        var c = URLComponents(string: "https://air-quality-api.open-meteo.com/v1/air-quality")!
+        c.queryItems = [.init(name: "latitude", value: rounded(place.latitude)), .init(name: "longitude", value: rounded(place.longitude)), .init(name: "hourly", value: "european_aqi"),
+                        .init(name: "forecast_days", value: "3"), .init(name: "timezone", value: "auto"), .init(name: "timeformat", value: "unixtime")]
+        guard let a: Air = try? await get(c.url!) else { return [:] }
+        return Dictionary(zip(a.hourly.time, a.hourly.european_aqi).compactMap { t, v in v.map { (t, $0) } }, uniquingKeysWith: { x, _ in x })
     }
 
     static func cities(named text: String) async throws -> [Place] {

@@ -67,7 +67,7 @@ enum Edge: String { case none, dark, light, same }
 enum Shade: String { case none, soft, strong }
 
 /// What stands below the digits beside the alarm.
-enum Line: String { case none, feels, hours, sun }
+enum Line: String { case none, feels, hours, sun, air }
 
 /// All that one picture of the widget needs.
 struct ClockModel {
@@ -87,6 +87,8 @@ struct ClockModel {
     var showsRange = false
     var line: Line = .none
     var festive = true
+    /// Shown when the widget has a city of its own.
+    var city: String?
     /// Only for the screenshots: a phase other than today's.
     var moonAngle: Double?
 
@@ -95,6 +97,12 @@ struct ClockModel {
     var sky: Sky { hour?.sky ?? .cloud }
     var sun: Sun? { weather?.sun(at: date) }
     var isDay: Bool { sun?.day ?? hour?.day ?? (7..<20).contains(Calendar.current.component(.hour, from: date)) }
+    /// The sun is out and it rained within the last 2 hours.
+    var rainbow: Bool {
+        guard isDay, sky == .clear || sky == .partly, let w = weather else { return false }
+        return w.hours.contains { $0.date < date && $0.date > date.addingTimeInterval(-3 * 3600) && [.rain, .drizzle, .storm].contains($0.sky) }
+    }
+
     var moon: Double { moonAngle ?? Moon.angle(at: date) }
     var south: Bool { (weather?.place.latitude ?? 0) < 0 }
 

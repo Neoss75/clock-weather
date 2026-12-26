@@ -32,6 +32,14 @@
 	<string>Чтобы будильник звонил в заданное время, даже в беззвучном режиме.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Чтобы показывать погоду там, где вы находитесь.</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.neoss75.clock.refresh</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiredDeviceCapabilities</key>

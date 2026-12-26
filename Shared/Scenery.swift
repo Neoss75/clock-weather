@@ -40,6 +40,7 @@ struct Scenery: View {
     var glow: Double
     var step: Int
     var family: WidgetFamily
+    var rainbow = false
 
     private var even: Bool { step.isMultiple(of: 2) }
     private var side: CGFloat { even ? 1 : -1 }
@@ -48,6 +49,7 @@ struct Scenery: View {
         GeometryReader { g in
             let s = g.size
             ZStack {
+                if rainbow { Rainbow(family: family) }
                 switch sky {
                 case .clear:
                     if day { sun(s, 1) } else { night(s, 1).opacity(1 - glow) }
@@ -103,6 +105,7 @@ struct Scenery: View {
                 let bright = even == i.isMultiple(of: 2)
                 Circle().fill(RadialGradient(colors: [.white, .white.opacity(0.3), .white.opacity(0)], center: .center, startRadius: 0.6, endRadius: 4.5)).frame(width: 9, height: 9).opacity(bright ? 1 : 0.5).scaleEffect(bright ? 1 : 0.6).position(p)
             }
+            if power == 1, Meteor.falls(step) { Meteor(step: step, family: family).id(step).transition(.opacity) }
             RadialGradient(colors: [Color.beam.opacity(0.22 * power), Color.beam.opacity(0)], center: u, startRadius: 10, endRadius: 52)
         }
     }

@@ -14,13 +14,14 @@ struct ClockApp: App {
             }
             .preferredColorScheme(.dark)
         }
+        .backgroundTask(.appRefresh(Alerts.task)) { await Alerts.inBackground() }
     }
 }
 
 @MainActor
 final class AppModel: ObservableObject {
     @Published var settings = Store.settings
-    @Published var weather = Store.weather
+    @Published var weather = Store.settings.place.flatMap { Store.weather(for: $0) }
     @Published var problem: String?
     @Published var locating = false
     private let locator = Locator()
@@ -40,15 +41,37 @@ final class AppModel: ObservableObject {
             Store.settings = settings
         }
         if let p = settings.place { weather = await WeatherService.current(for: p) }
+        await Alerts.plan(settings, weather)
+        if settings.rainNotes || settings.frostNotes { Alerts.askForBackground() }
         WidgetCenter.shared.reloadAllTimelines()
     }
 
     func choose(_ place: Place) async {
-        settings.place = place
+        settings.choose(place)
         Store.settings = settings
-        weather = nil
+        weather = Store.weather(for: place)
         await refresh()
         if weather == nil { problem = "Погода не загрузилась. Проверьте интернет." }
+    }
+
+    func remove(_ place: Place) async {
+        settings.remove(place)
+        Store.settings = settings
+        Store.forget(place)
+        weather = settings.place.flatMap { Store.weather(for: $0) }
+        await refresh()
+    }
+
+    /// Turning a notification on asks iOS for leave first.
+    func notesChanged(on: Bool) async {
+        if on, !(await Alerts.allowed()) {
+            settings.rain = false
+            settings.frost = false
+            problem = "Уведомления запрещены. Разрешите их: Настройки → Приложения → Часы-погода → Уведомления."
+        }
+        Store.settings = settings
+        await Alerts.plan(settings, weather)
+        if settings.rainNotes || settings.frostNotes { Alerts.askForBackground() }
     }
 
     func locate() async {
