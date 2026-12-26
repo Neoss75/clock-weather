@@ -1,4 +1,4 @@
-"""Draws the pictures of clouds, fog, sunbeams and the moon in Shared/Sky.xcassets. Needs numpy.
+"""Draws the pictures of clouds, fog, sunbeams, the moon and what the weather leaves on the digits in Shared/Sky.xcassets. Needs numpy.
 Nothing is taken from elsewhere: all of it is noise and light, the same at each run."""
 import json, os, struct, sys, zlib
 import numpy as np
@@ -150,4 +150,124 @@ tone += 0.16 * np.exp(-d / 0.16) * (0.6 + 0.4 * np.cos(9 * f))
 tone = np.clip(tone, 0, 1) * (0.72 + 0.28 * z ** 0.6)
 out = np.stack([tone * 1.0, tone * 0.965, tone * 0.87, 1 - smooth(0.975, 1.0, r)], -1)
 save("moon", out)
+
+
+# ---- What the weather leaves on the digits. The widget cuts these out in the shape of the digits.
+# White shows on white digits only over a tint, so each has a pale blue ground of its own.
+W, H = 720, 390
+Y, X = np.mgrid[0:H, 0:W].astype(float)
+
+
+def over(below, colour, alpha):
+    """Lays a colour over a picture."""
+    a, b = np.clip(alpha, 0, 1), below[..., 3]
+    out = a + b * (1 - a)
+    c = (np.asarray(colour) * a[..., None] + below[..., :3] * (b * (1 - a))[..., None]) / np.maximum(out, 1e-6)[..., None]
+    return np.dstack([c, out])
+
+
+def tint(colour, alpha):
+    out = np.zeros((H, W, 4))
+    out[..., :3], out[..., 3] = colour, alpha
+    return out
+
+
+def strokes(lines):
+    """Lines (x0, y0, x1, y1, half width, strength), soft at the edges and thinner towards their ends."""
+    a = np.zeros((H, W))
+    for x0, y0, x1, y1, q, v in lines:
+        l, t = int(max(0, min(x0, x1) - q - 2)), int(max(0, min(y0, y1) - q - 2))
+        r, b = int(min(W, max(x0, x1) + q + 3)), int(min(H, max(y0, y1) + q + 3))
+        if l >= r or t >= b:
+            continue
+        x, y = X[t:b, l:r], Y[t:b, l:r]
+        dx, dy = x1 - x0, y1 - y0
+        k = np.clip(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1)
+        d = np.hypot(x - x0 - k * dx, y - y0 - k * dy)
+        a[t:b, l:r] = np.maximum(a[t:b, l:r], v * np.clip(q * (1 - 0.65 * k) + 0.6 - d, 0, 1))
+    return a
+
+
+def ferns(seed, count):
+    """Frost flowers: bent stems with side branches at 60 degrees, and small ones on those."""
+    g, lines = np.random.default_rng(seed), []
+
+    def grow(x, y, f, length, q, depth):
+        n = max(3, int(length / 7))
+        bend = g.normal(0, 0.06)
+        for i in range(n):
+            f += bend
+            x2, y2 = x + 7 * np.cos(f), y + 7 * np.sin(f)
+            lines.append((x, y, x2, y2, q * (1 - 0.6 * i / n), 1 - 0.35 * i / n))
+            if depth and i and g.uniform() < 0.85:
+                for side in (-1, 1):
+                    grow(x2, y2, f + side * g.uniform(0.7, 1.15), length * (0.42 if depth == 2 else 0.34) * (1 - 0.8 * i / n) * g.uniform(0.35, 1.5), q * 0.62, depth - 1)
+            x, y = x2, y2
+
+    for i in range(count):
+        grow((i % 8 + g.uniform()) * W / 8, (i // 8 + g.uniform()) * H / max(1, count // 8), g.uniform(0, 2 * np.pi), g.uniform(60, 125), 1.7, 2)
+    return strokes(lines)
+
+
+# rime: feathers of ice
+n = noise(H, W, 61, 1.6, low=2)
+p = tint((0.50, 0.70, 0.90), 0.46 + 0.07 * n)
+p = over(p, (1, 1, 1), 0.95 * ferns(3, 32) * (0.55 + 0.45 * smooth(-0.8, 0.8, noise(H, W, 62, 1.8, low=2))))
+grain = np.random.default_rng(4).uniform(size=(H, W))
+p = over(p, (1, 1, 1), 0.55 * blur((grain > 0.985).astype(float), 0.8) * 3)
+save("frost", p)
+
+# solid ice: light and dark facets, cracks between them, bubbles
+g = np.random.default_rng(14)
+px, py = g.uniform(0, W, 58), g.uniform(0, H, 58)
+wx, wy = X + 9 * noise(H, W, 71, 1.8, low=3), Y + 9 * noise(H, W, 72, 1.8, low=3)
+d = np.stack([np.hypot(wx - a, wy - b) for a, b in zip(px, py)])
+o = np.argsort(d, axis=0)[:2]
+near = np.take_along_axis(d, o, 0)
+gap = near[1] - near[0]
+facet = g.uniform(-1, 1, 58)[o[0]]
+sheen = noise(H, W, 73, 2.0, stretch=0.6, low=2)
+p = tint((0.36, 0.64, 0.90), 0.52 + 0.1 * facet + 0.05 * sheen)
+p = over(p, (1, 1, 1), 0.5 * smooth(0.5, 1.7, sheen) + 0.16 * np.clip(facet, 0, 1))
+p = over(p, (0.16, 0.40, 0.68), 0.42 * np.exp(-((gap - 4) / 3) ** 2))
+p = over(p, (1, 1, 1), 0.95 * np.exp(-(gap / 2.3) ** 2) * (0.45 + 0.55 * smooth(-0.8, 0.6, noise(H, W, 74, 1.6, low=3))))
+for i in range(70):
+    x, y, q = g.uniform(0, W), g.uniform(0, H), 1.5 + 4 * g.uniform() ** 3
+    r = np.hypot(X - x, Y - y)
+    p = over(p, (1, 1, 1), 0.7 * np.exp(-((r - q) / 0.9) ** 2))
+save("ice", p)
+
+# wet: beads that stand on the digits, each with a shadow, a dark upper side, a bright lower side and a spark
+g = np.random.default_rng(22)
+p = tint((0.55, 0.70, 0.84), 0.24 + 0.05 * noise(H, W, 81, 2.0, low=2))
+beads = []
+for i in range(5000):
+    q = 3.2 + 11 * g.uniform() ** 4
+    x, y = g.uniform(0, W), g.uniform(0, H)
+    if all((x - a) ** 2 + (y - b) ** 2 > (q + c + 1.6) ** 2 for a, b, c in beads):
+        beads.append((x, y, q))
+    if len(beads) > 620:
+        break
+for x, y, q in beads:
+    m = int(q * 1.8 + 4)
+    l, t, r, b = max(0, int(x) - m), max(0, int(y) - m), min(W, int(x) + m), min(H, int(y) + m)
+    u, v = (X[t:b, l:r] - x) / q, (Y[t:b, l:r] - y) / q
+    u = u * (1 + 0.16 * np.clip(-v, 0, 1))  # narrower at the top
+    d, part = np.hypot(u, v), p[t:b, l:r]
+    inside = np.clip((1 - d) * q + 0.5, 0, 1)
+    part = over(part, (0.10, 0.22, 0.38), 0.42 * np.clip(1.35 - np.hypot(u - 0.12, v - 0.28), 0, 1) * (1 - inside))
+    part = over(part, (0.34, 0.52, 0.70), inside * (0.72 - 0.5 * smooth(-0.8, 0.7, v)))
+    part = over(part, (1, 1, 1), inside * 0.9 * smooth(0.1, 0.9, v) * smooth(1.05, 0.55, d))
+    part = over(part, (0.12, 0.26, 0.44), 0.5 * np.exp(-((d - 0.96) * q / 0.9) ** 2))
+    part = over(part, (1, 1, 1), np.clip(1.5 - np.hypot(u + 0.32, v + 0.42) * 4.2, 0, 1))
+    p[t:b, l:r] = part
+save("wet", p)
+
+# snow that has blown onto the digits: flakes and small heaps
+n = noise(H, W, 91, 1.7, low=5)
+p = tint((0.44, 0.62, 0.86), 0.36 + 0.05 * noise(H, W, 92, 2.0, low=2))
+fine = blur((np.random.default_rng(6).uniform(size=(H, W)) > 0.965).astype(float), 1.1)
+p = over(p, (0.30, 0.46, 0.72), 0.22 * smooth(0.7, 1.5, np.roll(n, 4, 0)))
+p = over(p, (1, 1, 1), 0.9 * smooth(0.7, 1.5, n) + 0.9 * smooth(0.06, 0.3, fine))
+save("rime", p)
 print({f[:-9]: os.path.getsize(os.path.join(OUT, f, f[:-9] + ".png")) for f in sorted(os.listdir(OUT)) if f.endswith(".imageset")})

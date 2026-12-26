@@ -15,6 +15,7 @@ struct BigTime: View {
             ZStack {
                 if let line, mode == .fullColor { outline(line, size, g.size) }
                 digits(size, g.size).foregroundStyle(paint).widgetAccentable()
+                if mode == .fullColor { coat(size, g.size) }
             }
             .modifier(DigitShadow(shade: mode == .fullColor ? m.shade : .none))
             .frame(width: g.size.width, height: g.size.height)
@@ -43,6 +44,47 @@ struct BigTime: View {
             .minimumScaleFactor(0.6)
             .contentTransition(.numericText())
             .frame(width: room.width, height: size * 1.3, alignment: .leading)
+    }
+
+    /// The pictures come from scripts/textures.py.
+    @ViewBuilder private func coat(_ size: CGFloat, _ room: CGSize) -> some View {
+        switch m.cover {
+        case .auto, .none: EmptyView()
+        case .frost: skin("frost", size, room)
+        case .wet: skin("wet", size, room)
+        case .ice:
+            skin("ice", size, room)
+            // the edges of a thick piece: light above, dark below
+            rim(.white.opacity(0.85), size, room, at: 0, less: size * 0.016)
+            rim(Color(hex: 0x14467F).opacity(0.35), size, room, at: 0, less: -size * 0.016)
+        case .snow:
+            skin("rime", size, room)
+            // it lies on whatever looks up, and a little higher than the digit
+            let c = min(4, max(2, size * 0.042))
+            rim(.white, size, room, at: -c * 0.36, less: c * 0.64).shadow(color: Color(hex: 0x1B3566).opacity(0.45), radius: 0.6, y: 1)
+        }
+    }
+
+    /// A picture cut out in the shape of the digits.
+    private func skin(_ name: String, _ size: CGFloat, _ room: CGSize) -> some View {
+        let high = size * 1.3, wide = max(240, room.width, high * 720 / 390)
+        return Image(name).resizable()
+            .frame(width: wide, height: wide * 390 / 720)
+            .frame(width: room.width, height: high)
+            .clipped()
+            .mask(digits(size, room))
+            .opacity(m.solid)
+            .accessibilityHidden(true)
+    }
+
+    /// The digits at one height less the digits at another: what is left are their upper or lower edges.
+    private func rim(_ color: Color, _ size: CGFloat, _ room: CGSize, at y: CGFloat, less cut: CGFloat) -> some View {
+        ZStack {
+            digits(size, room).foregroundStyle(color).offset(y: y)
+            digits(size, room).foregroundStyle(.black).offset(y: cut).blendMode(.destinationOut)
+        }
+        .compositingGroup()
+        .accessibilityHidden(true)
     }
 
     /// SwiftUI draws no line around letters. So the digits are laid 12 times in a small circle and the digits themselves

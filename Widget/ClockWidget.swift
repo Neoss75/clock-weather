@@ -80,6 +80,20 @@ enum ShadeChoice: String, AppEnum {
     ]
 }
 
+enum CoatChoice: String, AppEnum {
+    case auto, none, frost, ice, wet, snow
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Погода на цифрах"
+    static let caseDisplayRepresentations: [CoatChoice: DisplayRepresentation] = [
+        .auto: "По погоде",
+        .none: "Нет",
+        .frost: "Всегда изморозь",
+        .ice: "Всегда лёд",
+        .wet: "Всегда капли",
+        .snow: "Всегда снег",
+    ]
+}
+
 enum LineChoice: String, AppEnum {
     case none, feels, hours, sun, air
 
@@ -118,6 +132,7 @@ struct ClockOptions: WidgetConfigurationIntent {
     @Parameter(title: "Прозрачность часов", default: ClearChoice.none) var clear: ClearChoice
     @Parameter(title: "Обводка часов", default: EdgeChoice.none) var edge: EdgeChoice
     @Parameter(title: "Тень часов", default: ShadeChoice.none) var shade: ShadeChoice
+    @Parameter(title: "Погода на цифрах", default: CoatChoice.auto) var coat: CoatChoice
     @Parameter(title: "Максимум и минимум", default: false) var range: Bool
     @Parameter(title: "Нижняя строка", default: LineChoice.none) var line: LineChoice
     @Parameter(title: "Будильник", default: true) var alarm: Bool
@@ -155,7 +170,7 @@ struct ClockProvider: AppIntentTimelineProvider {
             let date = i == 0 ? now : minute.addingTimeInterval(Double(i) * 60)
             return ClockEntry(date: date, model: ClockModel(date: date, weather: weather, alarm: s.alarm.next(after: date), alarmDays: s.alarm.dayNames, hasPlace: place != nil,
                                                             face: Face(rawValue: options.face.rawValue) ?? .thin, ink: Ink(rawValue: options.ink.rawValue) ?? .white, solid: options.clear.solid,
-                                                            edge: Edge(rawValue: options.edge.rawValue) ?? .none, shade: Shade(rawValue: options.shade.rawValue) ?? .none, showsAlarm: options.alarm,
+                                                            edge: Edge(rawValue: options.edge.rawValue) ?? .none, shade: Shade(rawValue: options.shade.rawValue) ?? .none, coat: Coat(rawValue: options.coat.rawValue) ?? .auto, showsAlarm: options.alarm,
                                                             showsRange: options.range, line: Line(rawValue: options.line.rawValue) ?? .none, festive: options.festive, city: own?.short))
         }
     }

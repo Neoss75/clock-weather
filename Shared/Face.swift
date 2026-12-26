@@ -66,6 +66,9 @@ enum Edge: String { case none, dark, light, same }
 /// The shadow of the digits.
 enum Shade: String { case none, soft, strong }
 
+/// What the weather leaves on the digits. `auto`: what the weather of the moment would.
+enum Coat: String { case auto, none, frost, ice, wet, snow }
+
 /// What stands below the digits beside the alarm.
 enum Line: String { case none, feels, hours, sun, air }
 
@@ -83,6 +86,7 @@ struct ClockModel {
     var solid: Double = 1
     var edge: Edge = .none
     var shade: Shade = .none
+    var coat: Coat = .auto
     var showsAlarm = true
     var showsRange = false
     var line: Line = .none
@@ -101,6 +105,19 @@ struct ClockModel {
     var rainbow: Bool {
         guard isDay, sky == .clear || sky == .partly, let w = weather else { return false }
         return w.hours.contains { $0.date < date && $0.date > date.addingTimeInterval(-3 * 3600) && [.rain, .drizzle, .storm].contains($0.sky) }
+    }
+
+    /// What lies on the digits now, never `auto`.
+    var cover: Coat {
+        guard coat == .auto else { return coat }
+        guard let h = hour else { return .none }
+        switch h.sky {
+        case .rain, .drizzle, .storm: return .wet
+        case .snow: return .snow
+        default:
+            let c = (Weather.imperial ? (h.temp - 32) * 5 / 9 : h.temp).rounded()
+            return c <= -10 ? .ice : c < 0 ? .frost : .none
+        }
     }
 
     var moon: Double { moonAngle ?? Moon.angle(at: date) }

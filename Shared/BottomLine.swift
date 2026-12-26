@@ -87,8 +87,8 @@ struct BottomLine: View {
     @ViewBuilder private func air(_ cut: Int) -> some View {
         if let h = m.hour, h.air != nil || h.uv != nil {
             HStack(spacing: 10) {
-                if let a = h.air { icon("aqi.medium", (cut == 0 ? "Воздух " : "") + Self.quality(a)) }
-                if let u = h.uv, cut < 2 || h.air == nil { icon("sun.max", "УФ \(Int(u.rounded()))") }
+                if let a = h.air { icon("aqi.medium", (cut < 2 ? "Воздух " : "") + Self.quality(a)) }
+                if let u = h.uv, cut == 0 || h.air == nil { icon("sun.max", "УФ \(Int(u.rounded()))") }
             }
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(.white)

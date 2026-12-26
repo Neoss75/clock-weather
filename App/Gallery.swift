@@ -89,6 +89,14 @@ struct Gallery: View {
         return m
     }
 
+    private func coated(_ i: Int, face: Face, day: Bool = false, ink: Ink = .white, solid: Double = 1, edge: Edge = .none) -> ClockModel {
+        var m = model([.partly, .clear, .rain, .snow][i], day: day, face: face, first: [-4, -14, 8, -2][i])
+        m.ink = ink
+        m.solid = solid
+        m.edge = edge
+        return m
+    }
+
     private func quiet(_ m: ClockModel) -> ClockModel {
         var m = m
         m.showsAlarm = false
@@ -205,6 +213,13 @@ struct Gallery: View {
             case 20:
                 card(bow(.partly), .systemLarge)
                 card(named(with(model(.snow, day: false), alarm: false, line: .air, range: true)), .systemMedium)
+            case 21: // the weather on the digits: rime, ice, drops, snow
+                ForEach(0..<4, id: \.self) { i in card(coated(i, face: .rounded, day: true), .systemMedium) }
+            case 22: // thin digits at night, a colour, a line around them, small ones
+                card(coated(0, face: .thin, ink: .yellow), .systemMedium)
+                card(coated(1, face: .bold, solid: 0.65, edge: .dark), .systemMedium)
+                card(coated(3, face: .thin, ink: .gold, edge: .dark), .systemMedium)
+                HStack(spacing: 8) { card(coated(2, face: .thin), .systemSmall); card(coated(3, face: .rounded), .systemSmall) }
             default: card(model(.rain, day: true), .systemLarge)
             }
         }
