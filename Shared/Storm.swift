@@ -64,15 +64,18 @@ private struct BoltCore: Shape {
         return p
     }
 
-    /// Lines of falling width: each piece is a bar of its own with round joints.
+    /// One outline: down the left side and up the right one. Few points, for the widget keeps 90 pictures in little memory.
     private static func add(_ all: [CGPoint], from: CGFloat, to: CGFloat, _ p: inout Path) {
-        for i in 1..<all.count {
-            let t: CGFloat = CGFloat(i) / CGFloat(all.count), w: CGFloat = from + (to - from) * t
-            var piece = Path()
-            piece.move(to: all[i - 1])
-            piece.addLine(to: all[i])
-            p.addPath(piece.strokedPath(StrokeStyle(lineWidth: w, lineCap: .round)))
+        var left: [CGPoint] = [], right: [CGPoint] = []
+        for i in 0..<all.count {
+            let a = all[max(0, i - 1)], b = all[min(all.count - 1, i + 1)]
+            let dx: CGFloat = b.x - a.x, dy: CGFloat = b.y - a.y, l: CGFloat = max(0.01, (dx * dx + dy * dy).squareRoot())
+            let half: CGFloat = (from + (to - from) * CGFloat(i) / CGFloat(all.count - 1)) / 2
+            left.append(CGPoint(x: all[i].x - dy / l * half, y: all[i].y + dx / l * half))
+            right.append(CGPoint(x: all[i].x + dy / l * half, y: all[i].y - dx / l * half))
         }
+        p.addLines(left + right.reversed())
+        p.closeSubpath()
     }
 }
 
